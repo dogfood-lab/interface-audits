@@ -6,6 +6,14 @@ This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-08
+
+### Security & Verification
+
+- **OpenSSF Scorecard & Best Practices hardening:** Added `.github/workflows/scorecard.yml`, expanded `SECURITY.md` and `CONTRIBUTING.md`, and added the OpenSSF Best Practices Passing badge.
+- **Supply-chain & CI pinning:** Hardened GitHub Actions workflows (`pages.yml`, `release.yml`, `verify.yml`) with SHA-pinned Node-24 actions, minimal `permissions`, Dependabot ecosystem coverage, and `npm audit` dependency updates (`glob`, `brace-expansion`, `fast-uri`).
+- **Fuzz & verification improvements:** Added property-based fuzz tests (`tests/fuzz.test.mjs` with `fast-check`) and strengthened `scripts/verify-schemas.mjs`, `scripts/verify-links.mjs`, and `verify.sh` (including npm 11 shipcheck compatibility).
+
 ## [0.3.0] - 2026-06-14
 
 ### Added — 2 new Pressure-tested audits (study swarm → external verification → author → PT0)
@@ -91,7 +99,8 @@ Authored by a parallel study swarm (16 research agents → 4 same-stage verifier
 - Documented threat surface in [`SECURITY.md`](SECURITY.md): skills perform network egress only to the user-supplied target URL; evidence files are local-only; no telemetry; no secret handling.
 - Per-audit `private_content_captured: false` field on the scorecard schema documents whether a run captured sensitive content before commit.
 
-[Unreleased]: https://github.com/dogfood-lab/interface-audits/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/dogfood-lab/interface-audits/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/dogfood-lab/interface-audits/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/dogfood-lab/interface-audits/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dogfood-lab/interface-audits/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/dogfood-lab/interface-audits/releases/tag/v0.1.0
