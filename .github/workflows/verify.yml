@@ -7,8 +7,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: verify-${{ github.ref }}
@@ -16,12 +15,16 @@ concurrency:
 
 jobs:
   verify:
-    name: schemas + links + shipcheck
+    name: schemas + links + fuzz + audit + shipcheck
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -38,6 +41,12 @@ jobs:
       - name: Markdown relative-link check
         run: node scripts/verify-links.mjs
 
+      - name: Property-based fuzz tests
+        run: npm test
+
+      - name: Dependency audit (high/critical)
+        run: npm audit --audit-level=high
+
       # npm 10.8.2 (Node 20's bundled npm) crashes in `npx` on this tree with
       # "Cannot read properties of null (reading 'edgesOut')"; npm 11 does not.
       - name: Use npm 11
@@ -50,6 +59,7 @@ jobs:
     name: cognitive-load self-audit reminder
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions: {}
     steps:
       - name: Reminder
         run: |

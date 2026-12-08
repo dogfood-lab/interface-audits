@@ -26,13 +26,19 @@ if [ ! -d node_modules ]; then
   npm install --no-audit --no-fund --silent
 fi
 
-step "1/3 — JSON Schema validation (scorecards)"
+step "1/5 — JSON Schema validation (scorecards)"
 node scripts/verify-schemas.mjs
 
-step "2/3 — Markdown relative-link check"
+step "2/5 — Markdown relative-link check"
 node scripts/verify-links.mjs
 
-step "3/3 — Shipcheck audit (hard gates A–D)"
+step "3/5 — Property-based fuzz tests"
+npm test
+
+step "4/5 — Dependency audit (high/critical)"
+npm audit --audit-level=high
+
+step "5/5 — Shipcheck audit (hard gates A–D)"
 npx -y @mcptoolshop/shipcheck audit
 
 echo ""
