@@ -9,6 +9,7 @@
 <p align="center">
   <a href="https://github.com/dogfood-lab/interface-audits/actions/workflows/verify.yml"><img src="https://github.com/dogfood-lab/interface-audits/actions/workflows/verify.yml/badge.svg" alt="verify"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/dogfood-lab/interface-audits"><img src="https://api.scorecard.dev/projects/github.com/dogfood-lab/interface-audits/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/17844"><img src="https://www.bestpractices.dev/projects/17844/badge" alt="OpenSSF Best Practices"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
   <a href="https://dogfood-lab.github.io/interface-audits/"><img src="https://img.shields.io/badge/handbook-live-2da44e?logo=github" alt="Handbook"></a>
   <a href="./SHIP_GATE.md"><img src="https://img.shields.io/badge/shipcheck-passed-2da44e" alt="Shipcheck passed"></a>
