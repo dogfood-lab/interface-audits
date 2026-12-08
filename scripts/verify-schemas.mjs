@@ -31,7 +31,13 @@ async function loadJson(p) {
   return JSON.parse(await readFile(p, 'utf8'));
 }
 
-async function main() {
+function formatAjvErrors(errors) {
+  return (errors || []).map(
+    (e) => `${e.instancePath || '/'} ${e.message}` + (e.params ? ` (${JSON.stringify(e.params)})` : '')
+  );
+}
+
+export async function createValidators() {
   const findingSchema = await loadJson(FINDING_SCHEMA_PATH);
   const scorecardSchema = await loadJson(SCORECARD_SCHEMA_PATH);
 
@@ -43,6 +49,41 @@ async function main() {
   const validateScorecard = ajv.compile(scorecardSchema);
   const validateFinding = ajv.compile(findingSchema);
 
+  return { ajv, validateScorecard, validateFinding, findingSchema, scorecardSchema };
+}
+
+export function validateScorecardDocument(doc, { validateScorecard, validateFinding }) {
+  const scorecardErrors = [];
+  const findingErrors = [];
+
+  const ok = validateScorecard(doc);
+  if (!ok) {
+    scorecardErrors.push(...formatAjvErrors(validateScorecard.errors));
+  }
+
+  if (doc !== null && typeof doc === 'object' && Array.isArray(doc.findings)) {
+    doc.findings.forEach((finding, i) => {
+      const ok2 = validateFinding(finding);
+      if (!ok2) {
+        const id = finding !== null && typeof finding === 'object' && finding.id ? finding.id : '?';
+        findingErrors.push({
+          index: i,
+          id,
+          errors: formatAjvErrors(validateFinding.errors),
+        });
+      }
+    });
+  }
+
+  return {
+    ok: scorecardErrors.length === 0 && findingErrors.length === 0,
+    scorecardErrors,
+    findingErrors,
+  };
+}
+
+export async function main() {
+  const validators = await createValidators();
   const files = await glob(SCORECARD_GLOB, { cwd: REPO_ROOT, absolute: true });
 
   if (files.length === 0) {
@@ -62,29 +103,24 @@ async function main() {
       continue;
     }
 
-    const ok = validateScorecard(doc);
-    if (!ok) {
+    const result = validateScorecardDocument(doc, validators);
+    if (result.scorecardErrors.length > 0) {
       failed++;
       console.error(`[FAIL] ${rel} — scorecard schema:`);
-      for (const e of validateScorecard.errors) {
-        console.error(`    ${e.instancePath || '/'} ${e.message}` + (e.params ? ` (${JSON.stringify(e.params)})` : ''));
+      for (const msg of result.scorecardErrors) {
+        console.error(`    ${msg}`);
       }
     }
 
-    if (Array.isArray(doc.findings)) {
-      doc.findings.forEach((finding, i) => {
-        const ok2 = validateFinding(finding);
-        if (!ok2) {
-          failed++;
-          console.error(`[FAIL] ${rel} — finding[${i}] (${finding.id || '?'}):`);
-          for (const e of validateFinding.errors) {
-            console.error(`    ${e.instancePath || '/'} ${e.message}` + (e.params ? ` (${JSON.stringify(e.params)})` : ''));
-          }
-        }
-      });
+    for (const fe of result.findingErrors) {
+      failed++;
+      console.error(`[FAIL] ${rel} — finding[${fe.index}] (${fe.id}):`);
+      for (const msg of fe.errors) {
+        console.error(`    ${msg}`);
+      }
     }
 
-    if (failed === 0 || (validateScorecard(doc) && (doc.findings || []).every((f) => validateFinding(f)))) {
+    if (result.ok) {
       console.log(`[ok]   ${rel}`);
     }
   }
@@ -96,7 +132,10 @@ async function main() {
   console.log(`\nAll ${files.length} scorecard(s) valid against base schemas.`);
 }
 
-main().catch((err) => {
-  console.error('Unexpected error:', err);
-  process.exit(2);
-});
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+if (isMain) {
+  main().catch((err) => {
+    console.error('Unexpected error:', err);
+    process.exit(2);
+  });
+}

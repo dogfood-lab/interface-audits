@@ -4,17 +4,22 @@
 
 | Version | Supported |
 |---------|-----------|
-| 1.x     | Yes       |
-| < 1.0   | No        |
+| 0.3.x   | Yes       |
+| < 0.3   | No        |
 
 ## Reporting a vulnerability
 
-Email: **64996768+mcp-tool-shop@users.noreply.github.com**
+Report security vulnerabilities privately first — **do not file public issues** until a patch or advisory is released.
+
+Preferred channels:
+
+- **GitHub Security Advisories:** [Submit a private advisory](https://github.com/dogfood-lab/interface-audits/security/advisories/new) (`/security/advisories/new`)
+- **Email:** **64996768+mcp-tool-shop@users.noreply.github.com**
 
 Include:
 - Description of the vulnerability
 - Steps to reproduce
-- Version affected (rubric version, skill version, schema version)
+- Version affected (package version, rubric version, skill version, or schema version)
 - Potential impact
 
 ### Response timeline
@@ -22,10 +27,9 @@ Include:
 | Action | Target |
 |--------|--------|
 | Acknowledge report | 48 hours |
-| Assess severity | 7 days |
+| Assess severity & confirm scope | 7 days |
 | Release fix | 30 days |
-
-Security issues should be reported privately first. Please do not file public issues for vulnerabilities until a patch ships.
+| Coordinated public disclosure | 90 days |
 
 ## What this repo is
 
