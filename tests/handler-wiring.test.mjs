@@ -1,0 +1,211 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  computeStructuralAnchor,
+  runReferenceCalibrationServerTest,
+  verifyCommittedHandlerWiringEvidence,
+} from '../scripts/verify-handler-wiring.mjs';
+import {
+  createValidators,
+  validateScorecardDocument,
+} from '../scripts/verify-schemas.mjs';
+import {
+  buildAuditShardPlan,
+  executeColabAuditBatch,
+} from '../scripts/colab-audit-shards.mjs';
+
+describe('Handler-Wiring (HW) 10-control live HTTP + WebSketch IR calibration suite', async () => {
+  const validators = await createValidators();
+
+  it('achieves 100% control coverage, 7/7 failure detections, and 0/3 false positives', async () => {
+    const cal = await runReferenceCalibrationServerTest();
+
+    assert.equal(cal.ledger.initial_mapped_controls, 10);
+    assert.equal(cal.ledger.total_in_scope_controls, 10);
+    assert.equal(cal.ledger.tested_controls, 10);
+    assert.equal(cal.ledger.coverage_ratio, 1);
+
+    // 7 distinct failure classes
+    assert.equal(cal.outcomesByKey.save_changes.failureClass, 'dead_control');
+    assert.equal(cal.outcomesByKey.export_pdf.failureClass, 'unmapped_or_orphan_endpoint');
+    assert.equal(cal.outcomesByKey.invite_member.failureClass, 'payload_contract_drift');
+    assert.deepEqual(
+      cal.outcomesByKey.invite_member.receipts.network_backend.schema_drift_fields,
+      ['workspace_id', 'role_slug']
+    );
+    assert.equal(cal.outcomesByKey.test_ping.failureClass, 'swallowed_backend_error');
+    assert.equal(cal.outcomesByKey.revoke_token.failureClass, 'false_optimistic_confirmation');
+    assert.equal(cal.outcomesByKey.revoke_token.finding.severity, 'critical');
+    assert.equal(cal.outcomesByKey.sync_workspace.failureClass, 'stuck_pending_spinner');
+    assert.equal(cal.outcomesByKey.confirm_order.failureClass, 'unguarded_double_submit');
+    assert.equal(cal.duplicateOrderCountOnServer, 2);
+
+    // 3 benign controls -> 0 false positives
+    assert.equal(cal.outcomesByKey.toggle_dark_mode.verdict, 'pass');
+    assert.equal(cal.outcomesByKey.toggle_dark_mode.failureClass, null);
+
+    assert.equal(cal.outcomesByKey.open_danger_modal.verdict, 'pass');
+    assert.equal(cal.outcomesByKey.open_danger_modal.failureClass, null);
+    assert.equal(
+      cal.outcomesByKey.open_danger_modal.newlyRevealedControlIds.length,
+      1,
+      'WebSketch diff must reveal the dynamically mounted interactive modal button'
+    );
+
+    assert.equal(cal.outcomesByKey.submit_empty_email.verdict, 'pass');
+    assert.equal(cal.outcomesByKey.submit_empty_email.failureClass, null);
+
+    assert.equal(cal.findings.length, 7);
+
+    // Build a full handler-wiring scorecard document and validate against all schemas
+    const syntheticScorecard = {
+      audit_id: 'hw-20261214-reference-calibration',
+      rubric_version: 'v0.1.0 (frozen 2026-12-14)',
+      target: {
+        type: 'url',
+        value: 'http://127.0.0.1/calibration',
+      },
+      context: {
+        user_type: 'operator',
+        task: '10-control reference calibration run',
+        session_continuous_minutes: 5,
+      },
+      sections: {
+        control_inventory_and_handler_attachment: { status: 'fail', finding_ids: ['HW-01'] },
+        backend_route_and_action_existence: { status: 'fail', finding_ids: ['HW-02'] },
+        payload_and_response_schema_parity: { status: 'fail', finding_ids: ['HW-03'] },
+        error_surface_fidelity: { status: 'fail', finding_ids: ['HW-04'] },
+        optimistic_ui_and_transactional_honesty: { status: 'fail', finding_ids: ['HW-05'] },
+        loading_timeout_and_recovery: { status: 'fail', finding_ids: ['HW-06'] },
+        double_submit_and_idempotency: { status: 'fail', finding_ids: ['HW-07'] },
+        dynamic_and_conditional_control_coverage: { status: 'pass', finding_ids: [] },
+      },
+      summary: {
+        overall_status: 'fail',
+        critical_count: cal.findings.filter((f) => f.severity === 'critical').length,
+        high_count: cal.findings.filter((f) => f.severity === 'high').length,
+        medium_count: 0,
+        low_count: 0,
+      },
+      coverage_ledger: cal.ledger,
+      findings: cal.findings,
+    };
+
+    const validation = validateScorecardDocument(syntheticScorecard, validators, {
+      auditSlug: 'handler-wiring',
+    });
+    assert.equal(validation.ok, true, JSON.stringify(validation));
+  });
+
+  it('keeps structural_anchor.anchor_hash invariant across dynamic button text transitions', () => {
+    const before = computeStructuralAnchor({
+      landmarkPath: 'PAGE/FORM[profile_settings]',
+      role: 'BUTTON',
+      siblingOrdinal: 0,
+      bbox: [0.101, 0.402, 0.18, 0.052],
+    });
+    // Subpixel jitter during "Saving..." spinner keeps same 5% coarse grid bucket
+    const duringSpinner = computeStructuralAnchor({
+      landmarkPath: 'PAGE/FORM[profile_settings]',
+      role: 'BUTTON',
+      siblingOrdinal: 0,
+      bbox: [0.104, 0.408, 0.185, 0.052],
+    });
+    const differentSibling = computeStructuralAnchor({
+      landmarkPath: 'PAGE/FORM[profile_settings]',
+      role: 'BUTTON',
+      siblingOrdinal: 1,
+      bbox: [0.101, 0.402, 0.18, 0.052],
+    });
+
+    assert.equal(before.anchor_hash, duringSpinner.anchor_hash);
+    assert.notEqual(before.anchor_hash, differentSibling.anchor_hash);
+  });
+
+  it('enforces required HW extension fields and coverage_ledger on handler-wiring scorecards', () => {
+    const brokenScorecard = {
+      audit_id: 'hw-20261214-broken',
+      rubric_version: 'v0.1.0',
+      target: { type: 'url', value: 'http://127.0.0.1/app' },
+      context: { user_type: 'dev', task: 'check', session_continuous_minutes: 1 },
+      sections: { error_surface_fidelity: { status: 'fail', finding_ids: ['HW-01'] } },
+      summary: {
+        overall_status: 'fail',
+        critical_count: 0,
+        high_count: 1,
+        medium_count: 0,
+        low_count: 0,
+      },
+      findings: [
+        {
+          id: 'HW-01',
+          title: 'Missing HW extension fields',
+          severity: 'high',
+          section: 'error_surface_fidelity',
+          surface: 'toolbar',
+          load_displaced_to: ['trust'],
+          evidence_state: 'observed',
+        },
+      ],
+    };
+
+    const res = validateScorecardDocument(brokenScorecard, validators, {
+      auditSlug: 'handler-wiring',
+    });
+    assert.equal(res.ok, false);
+    assert.ok(res.scorecardErrors.some((e) => e.includes('coverage_ledger')));
+    assert.equal(res.findingErrors.length, 1);
+  });
+
+  it('plans zero-spend T4 Colab shards deterministically and blocks uncapped execution', async () => {
+    const sampleMaps = [
+      {
+        mapId: 'surface-a',
+        target_url: 'http://127.0.0.1:4173/a',
+        websketch_capture_fingerprint: '0123456789abcdef',
+        websketch_layout_fingerprint: 'fedcba9876543210',
+        controls: Array.from({ length: 18 }, (_, i) => ({ node_id: String(i).padStart(16, '0') })),
+      },
+      {
+        mapId: 'surface-b',
+        target_url: 'http://127.0.0.1:4173/b',
+        websketch_capture_fingerprint: '1123456789abcdef',
+        websketch_layout_fingerprint: 'eedcba9876543210',
+        controls: Array.from({ length: 12 }, (_, i) => ({ node_id: String(i).padStart(16, '0') })),
+      },
+      {
+        mapId: 'surface-c',
+        target_url: 'http://127.0.0.1:4173/c',
+        websketch_capture_fingerprint: '2123456789abcdef',
+        websketch_layout_fingerprint: 'dedcba9876543210',
+        controls: Array.from({ length: 7 }, (_, i) => ({ node_id: String(i).padStart(16, '0') })),
+      },
+    ];
+
+    const plan = buildAuditShardPlan(sampleMaps, { workers: 2 });
+    assert.equal(plan.mode, 'plan_only_zero_spend');
+    assert.equal(plan.card, 'T4');
+    assert.equal(plan.workerCount, 2);
+    assert.equal(plan.totalControls, 37);
+    // Greedy LPT: shard 0 gets 18, shard 1 gets 12 + 7 = 19
+    assert.deepEqual(
+      plan.shards.map((s) => s.totalControls).sort((a, b) => a - b),
+      [18, 19]
+    );
+
+    await assert.rejects(
+      () => executeColabAuditBatch(sampleMaps, {}),
+      /Refusing paid Colab execution without explicit positive --max-cu/
+    );
+    await assert.rejects(
+      () => executeColabAuditBatch(sampleMaps, { maxCu: 0.0001 }),
+      /exceeds --max-cu cap/
+    );
+  });
+
+  it('cross-verifies committed handler-wiring evidence bundles', async () => {
+    const res = await verifyCommittedHandlerWiringEvidence();
+    assert.deepEqual(res.errors, []);
+  });
+});

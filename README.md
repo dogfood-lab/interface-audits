@@ -43,8 +43,9 @@ For maintainers who want to run the local verify tooling (schema validation, lin
 ```bash
 git clone https://github.com/dogfood-lab/interface-audits.git
 cd interface-audits
-npm install        # installs ajv, ajv-formats, glob (dev-only)
-npm run verify     # runs schema + link + shipcheck checks
+npm install        # installs ajv, fast-check, websketch-ir, colab-compute (dev-only)
+npm run verify     # runs schema + HW calibration + link + fuzz + shipcheck checks
+npm run colab:plan # optional $0 offline T4 shard plan across multi-route control maps
 ```
 
 **Requirements:** Node 20+ for the verify tooling. The audits themselves are platform-agnostic markdown.
@@ -90,6 +91,7 @@ Before committing evidence files to a public repository, the user is responsible
 | Audit | State | Catches | Evidence |
 |---|---|---|---|
 | [cognitive-load](audits/cognitive-load/) | Frozen v0.2 + Dogfooded once | Load displacement, hidden complexity, AI trust burden, state-shift failure | PT0 (claude.ai), PT1 (GitHub), PT2-doc-fallback (Outlook), Dogfood-1 (research-os handbook) |
+| [handler-wiring](audits/handler-wiring/) | Frozen v0.1.0 | Dead controls, orphan endpoints, payload drift, swallowed backend errors, false optimistic confirmations, stuck pending spinners, unguarded double-submits (via `@mcptoolshop/websketch-ir`) | 10-control live HTTP calibration (`7/7` caught, `0/3` FPs) + PT0 (`ai-jam-sessions` Cockpit, 5 findings) + PT1 (`charter-worlds` Studio, 6 findings, 0 rubric changes) |
 | [low-vision](audits/low-vision/) | Pressure-tested v0.1.0 | Visual access under real density (zoom/reflow, contrast on photos & charts, focus under custom themes, spatial orientation) | PT0 (MDN ARIA docs) — 10 findings, 2C/4H, hit 4/4 hard-failure patterns |
 | [screen-reader-task](audits/screen-reader-task/) | Pressure-tested v0.1.0 | Task continuity and completion through a screen reader — not just ARIA validity | PT0 (react.dev/learn) — 13 findings, 2C/5H, hit 3/4 hard-failure patterns |
 | [color-dependence](audits/color-dependence/) | Pressure-tested v0.1.0 | Meaning conveyed by color alone, including the Contrast-Pass / Hue-Fail boundary | PT0 (microsoft/vscode GitHub Actions) — 10 findings, 1C/4H, hit 3/5 hard-failure patterns |
@@ -103,7 +105,7 @@ Each audit must declare *what burden does this audit catch that generic scanners
 
 ### Future audits (not yet authored)
 
-All seven currently-specced audits are now in the repo and **Pressure-tested or better** (see *Current audits* above) — no Draft audits are outstanding. The two most recently added, **AI Trust Surface** (`AT`) and **Motion Sensitivity** (`MO`), were authored by a study swarm (research → external citation verification → author) and pressure-tested the same way the previous four were. Further audits are demand-driven, not speculative — added one at a time, with evidence, when a real target and a research-grounded rubric justify the work. The [ROADMAP](ROADMAP.md) tracks candidates and the lifecycle-advancement work (PT1 → Freeze) for the audits already here.
+All eight currently-specced audits are now in the repo and **Pressure-tested or better** (two **Frozen**: `cognitive-load` and `handler-wiring`; see *Current audits* above) — no Draft audits are outstanding. The newest addition, **Handler & Backend-Wiring Integrity** (`HW`), pairs `@mcptoolshop/websketch-ir` structural UI diffing with backend route/contract verification and froze at `v0.1.0` after two full-stack pressure tests (`PT0` + `PT1`) required zero rubric edits. Further audits are demand-driven, not speculative — added one at a time, with evidence, when a real target and a research-grounded rubric justify the work. The [ROADMAP](ROADMAP.md) tracks candidates and the lifecycle-advancement work (PT1 → Freeze) for the audits already here.
 
 ## Repository structure
 
@@ -119,7 +121,9 @@ interface-audits/
 ├── package.json                       # verify tooling + Node engines
 ├── verify.sh                          # one-command verification
 ├── scripts/
-│   ├── verify-schemas.mjs             # JSON Schema validation
+│   ├── verify-schemas.mjs             # JSON Schema validation (scorecards + wiring maps)
+│   ├── verify-handler-wiring.mjs      # 10-control live HTTP + WebSketch IR calibration & parity check
+│   ├── colab-audit-shards.mjs         # $0-default T4 Colab shard planner (@mcptoolshop/colab-compute)
 │   └── verify-links.mjs               # markdown relative-link check
 ├── shared/                            # cross-audit norms
 │   ├── audit-lifecycle.md
@@ -133,7 +137,8 @@ interface-audits/
 └── audits/                            # one directory per audit; each has the same shape:
     │                                  #   README.md · RUBRIC.md · CHANGELOG.md ·
     │                                  #   skill/SKILL.md · schemas/finding.extensions.json · evidence/
-    ├── cognitive-load/                # Frozen v0.2 + Dogfooded
+    ├── cognitive-load/                # Frozen v0.2 + Dogfooded (CL)
+    ├── handler-wiring/                # Frozen v0.1.0           (HW)
     ├── low-vision/                    # Pressure-tested v0.1.0  (LV)
     ├── screen-reader-task/            # Pressure-tested v0.1.0  (SR)
     ├── color-dependence/              # Pressure-tested v0.1.0  (CD)
@@ -147,7 +152,7 @@ interface-audits/
 - Not a WCAG conformance scanner (use [axe](https://www.deque.com/axe/), [Lighthouse](https://developer.chrome.com/docs/lighthouse), [Pa11y](https://pa11y.org/) for that)
 - Not a visual design review
 - Not a generic accessibility checklist
-- Not a published npm package (yet — `package.json` declares `private: true` until a runner package is split out)
+- Not a standalone CLI or MCP runner binary yet (published on npm as `@dogfood-lab/interface-audits` for rubrics, skills, schemas, and evidence; dedicated runner packages are tracked on the [ROADMAP](ROADMAP.md))
 
 The audits in this repo are intended to fire on interfaces that **pass scanners but still make users hunt**.
 

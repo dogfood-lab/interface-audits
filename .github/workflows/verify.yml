@@ -38,6 +38,9 @@ jobs:
       - name: JSON Schema validation
         run: node scripts/verify-schemas.mjs
 
+      - name: Handler-wiring live HTTP + WebSketch IR calibration
+        run: node scripts/verify-handler-wiring.mjs
+
       - name: Markdown relative-link check
         run: node scripts/verify-links.mjs
 

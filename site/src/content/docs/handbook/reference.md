@@ -159,6 +159,7 @@ CI validates every scorecard on every push. Malformed scorecards block the build
 | Audit | Finding prefix | Scorecard ID prefix |
 |---|---|---|
 | cognitive-load | `CL` | `cla` |
+| handler-wiring | `HW` | `hw` |
 | low-vision | `LV` | `lv` |
 | screen-reader-task | `SR` | `sr` |
 | color-dependence | `CD` | `cd` |

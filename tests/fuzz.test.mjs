@@ -178,7 +178,7 @@ describe('Schema validator property-based fuzz tests', async () => {
       cwd: REPO_ROOT,
       absolute: true,
     });
-    assert.ok(extFiles.length >= 7, `Expected >=7 extension schemas, got ${extFiles.length}`);
+    assert.ok(extFiles.length >= 8, `Expected >=8 extension schemas, got ${extFiles.length}`);
 
     const ajv = new Ajv2020({ allErrors: true, strict: false });
     addFormats.default ? addFormats.default(ajv) : addFormats(ajv);
@@ -196,6 +196,70 @@ describe('Schema validator property-based fuzz tests', async () => {
         { numRuns: 30 }
       );
     }
+  });
+
+  it('validates arbitrary MappedControl documents against control-wiring-map.schema.json', () => {
+    const hex16Arb = fc
+      .array(fc.constantFrom(...'0123456789abcdef'), { minLength: 16, maxLength: 16 })
+      .map((chars) => chars.join(''));
+    const unitNumArb = fc.integer({ min: 0, max: 1000 }).map((n) => n / 1000);
+
+    const mappedControlArb = fc.record({
+      node_id: hex16Arb,
+      structural_anchor: fc.record({
+        anchor_hash: hex16Arb,
+        landmark_path: fc.string({ minLength: 1, maxLength: 60 }),
+        role: fc.constantFrom('BUTTON', 'LINK', 'INPUT', 'CHECKBOX', 'RADIO', 'FORM'),
+        sibling_ordinal: fc.nat({ max: 50 }),
+        bbox_norm: fc.tuple(unitNumArb, unitNumArb, unitNumArb, unitNumArb),
+      }),
+      primitive_role: fc.constantFrom('BUTTON', 'LINK', 'INPUT', 'CHECKBOX', 'RADIO', 'FORM'),
+      accessible_label: fc.string({ minLength: 1, maxLength: 80 }),
+      discovery_phase: fc.constantFrom('initial_capture', 'dynamic_diff_reveal'),
+      mapping_status: fc.constantFrom(
+        'mapped_backend',
+        'mapped_client_only',
+        'polymorphic_conditional',
+        'unmapped_suspect',
+        'exempt_external_nav'
+      ),
+      safety_class: fc.constantFrom('read_only', 'reversible_write', 'destructive'),
+      isolation_strategy: fc.constantFrom(
+        'live_passthrough',
+        'dry_run_header',
+        'route_fulfill_sandbox_fixture',
+        'db_savepoint_rollback',
+        'skip_external_origin'
+      ),
+    });
+
+    const wiringMapArb = fc.record({
+      schema_version: fc.constant('1.0.0'),
+      target_url: fc.constant('http://127.0.0.1:4173/cockpit'),
+      captured_at: fc.constant('2026-12-14T23:00:00Z'),
+      websketch_capture_fingerprint: hex16Arb,
+      websketch_layout_fingerprint: hex16Arb,
+      backend_index_summary: fc.record({
+        indexing_mode: fc.constantFrom(
+          'full_repo_plus_live',
+          'openapi_plus_live',
+          'live_blackbox_only'
+        ),
+        http_routes: fc.nat({ max: 100 }),
+        server_actions: fc.nat({ max: 50 }),
+        rpc_ws_ipc_mcp_handlers: fc.nat({ max: 50 }),
+        client_call_sites: fc.nat({ max: 200 }),
+      }),
+      controls: fc.array(mappedControlArb, { maxLength: 8 }),
+    });
+
+    fc.assert(
+      fc.property(wiringMapArb, (doc) => {
+        const ok = validators.validateControlWiringMap(doc);
+        assert.equal(ok, true, JSON.stringify(validators.validateControlWiringMap.errors));
+      }),
+      { numRuns: 150 }
+    );
   });
 });
 

@@ -1,7 +1,7 @@
 {
   "name": "@dogfood-lab/interface-audits",
-  "version": "0.3.1",
-  "description": "Proof-backed audits for human-facing product surfaces. Catches load displacement, hidden complexity, AI trust burden, and state-shift failure — failures that pass generic accessibility scanners.",
+  "version": "0.4.0",
+  "description": "Proof-backed audits for human-facing product surfaces. Catches load displacement, hidden complexity, AI trust burden, state-shift failure, and dead or dishonest handler-to-backend wiring — failures that pass generic accessibility scanners.",
   "homepage": "https://dogfood-lab.github.io/interface-audits/",
   "repository": {
     "type": "git",
@@ -28,10 +28,14 @@
     "verify": "bash verify.sh",
     "verify:schemas": "node scripts/verify-schemas.mjs",
     "verify:links": "node scripts/verify-links.mjs",
-    "test": "node --test tests/fuzz.test.mjs",
+    "verify:hw": "node scripts/verify-handler-wiring.mjs",
+    "colab:plan": "node scripts/colab-audit-shards.mjs --plan",
+    "test": "node --test tests/fuzz.test.mjs tests/handler-wiring.test.mjs",
     "shipcheck": "npx -y @mcptoolshop/shipcheck audit"
   },
   "devDependencies": {
+    "@mcptoolshop/colab-compute": "^0.2.0",
+    "@mcptoolshop/websketch-ir": "^2.3.2",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "fast-check": "^4.11.0",
@@ -40,6 +44,9 @@
   "keywords": [
     "audit",
     "cognitive-load",
+    "handler-wiring",
+    "websketch-ir",
+    "contract-testing",
     "accessibility",
     "ux",
     "interface-design",
