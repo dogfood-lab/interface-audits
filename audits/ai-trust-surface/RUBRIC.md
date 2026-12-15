@@ -341,7 +341,7 @@ A useful AI Trust Surface audit should be able to detect at least these four pat
 3. **invalid_provenance** — a citation or source shown but unverified or unfaithful, or a "hallucination-free" overclaim retrieval does not earn. (Sections S0 / S2.)
 4. **placebo_control** — a control present but with no observable effect on output, or silent adaptation the user cannot see. (Sections S4 / S5.)
 
-These patterns are candidates to exercise at first pressure test. No pattern has been validated yet — this is a Draft.
+At PT0 ([`evidence/pt0-bing/`](evidence/pt0-bing/)), `forced_trust` and `invalid_provenance` were exercised (`true`), while `manufactured_trust` and `placebo_control` were checked and not triggered on the tested targets (`false`).
 
 ---
 
@@ -468,4 +468,4 @@ The skill that runs this audit lives at [`skill/SKILL.md`](skill/SKILL.md). It w
 
 ---
 
-*v0.1 — Draft. Rubric authored via study-swarm (research-grounded), externally verified (retrieval oracle + two non-Claude groundedness families); not yet pressure-tested. PT0 target shortlist in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md). The boundary with the Cognitive Load audit's Section 4 (AI Compression Risk) is resolved by reference-and-extend (see boundary note); S0 adopts that section's Critical precondition so it does not over-fire on generic unsourced output. The four hard-failure patterns (forced_trust, manufactured_trust, invalid_provenance, placebo_control) are candidates to validate at first pressure test. See [`CHANGELOG.md`](CHANGELOG.md).*
+*v0.1.0 — Pressure-tested (2026-06-14, PT0 on Bing SSR + first-party AI-trust docs in [`evidence/pt0-bing/`](evidence/pt0-bing/); rubric unchanged). Grounded in 30 externally verified empirical findings. Sibling boundaries: Section 0 references-and-extends the Cognitive Load audit's Section 4 (adopting its Critical precondition), and Section 5 (`placebo_control`) evaluates AI-output steering efficacy while [`handler-wiring`](../handler-wiring/RUBRIC.md) (`HW`) evaluates general UI-to-backend event/route wiring. Next transition (`Pressure-tested -> Frozen`) awaits a live signed-in PT1 exercising end-to-end citation faithfulness on failure. See [`CHANGELOG.md`](CHANGELOG.md).*

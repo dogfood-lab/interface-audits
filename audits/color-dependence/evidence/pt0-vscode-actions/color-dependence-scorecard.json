@@ -95,7 +95,7 @@
     "low_count": 0,
     "open_question_count": 5,
     "sections_passed": 0,
-    "sections_warned": 5,
+    "sections_warned": 6,
     "sections_failed": 1,
     "positive_observation_count": 4,
     "hard_failure_patterns_validated": {

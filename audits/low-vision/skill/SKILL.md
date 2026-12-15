@@ -56,7 +56,7 @@ outputs:
   - remediation-priority-list.md      # findings ordered by severity × leverage
 ```
 
-Write all three under `evidence/<run-id>/` where `run-id` is a short slug for the run (e.g. `pt0`, `pt1-dashboard-zoom`). No evidence directory exists yet — the first pressure test creates `evidence/pt0/`.
+Write all three under `evidence/<run-id>/` where `run-id` is a short slug for the run (e.g. `pt0-mdn-aria`, `pt1-dashboard-zoom`).
 
 ## Scorecard schema
 
@@ -65,7 +65,7 @@ Conforms to [`../../../shared/schemas/scorecard.base.schema.json`](../../../shar
 ```json
 {
   "audit_id": "lv-YYYYMMDD-{slug}",
-  "rubric_version": "v0.1 (Draft)",
+  "rubric_version": "v0.1.0",
   "rubric_path": "../../RUBRIC.md",
   "target": {
     "type": "url|screenshot|component_code|app_flow_description|product_surface_notes",
@@ -88,7 +88,7 @@ Conforms to [`../../../shared/schemas/scorecard.base.schema.json`](../../../shar
     "contrast_under_density":  { "status": "pass|warn|fail", "finding_ids": [], "open_questions": [], "notes": "..." },
     "focus_visibility":        { "status": "pass|warn|fail", "finding_ids": [], "notes": "..." },
     "spatial_orientation":     { "status": "pass|warn|fail", "finding_ids": [], "notes": "..." },
-    "font_spacing_extensions": { "status": "pass|warn|fail", "finding_ids": [], "notes": "..." },
+    "font_and_spacing":       { "status": "pass|warn|fail", "finding_ids": [], "notes": "..." },
     "mode_switching":          { "status": "pass|warn|fail", "finding_ids": [], "notes": "..." },
     "configuration_cost":      { "status": "pass|warn|fail", "finding_ids": [], "notes": "..." },
     "evidence":                { "status": "pass|warn|fail", "finding_ids": [], "open_questions": [], "notes": "..." }
@@ -183,13 +183,13 @@ A useful low-vision audit should be able to detect at least these four patterns.
 ## Where to file each output
 
 ```
-low-vision/
-├── RUBRIC.md          # canonical rubric
+audits/low-vision/
+├── RUBRIC.md                        # canonical rubric
 ├── skill/
 │   └── SKILL.md                     # this file
 └── evidence/
-    ├── PT0-candidates.md            # ranked PT0 target shortlist (exists)
-    └── pt0/                         # created by the first pressure test
+    ├── PT0-candidates.md            # pre-PT0 ranked target shortlist
+    └── <run-id>/                    # one folder per pressure test or dogfood run
         ├── low-vision-findings.md
         ├── low-vision-scorecard.json
         ├── remediation-priority-list.md

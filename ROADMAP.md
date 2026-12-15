@@ -21,7 +21,7 @@ Each audit ships four things — Rubric, Skill, Schema, Evidence — and advance
 | cognitive-load | Frozen v0.2 + Dogfooded once | Load displacement, hidden complexity, AI trust burden, state-shift failure | PT0, PT1, PT2-doc-fallback, Dogfood-1 |
 | handler-wiring | Frozen v0.1.0 (PT0 + PT1, 2026-12-14) | Dead controls, orphan endpoints, payload drift, swallowed backend errors, false optimistic confirmations, stuck spinners, unguarded double-submits (`@mcptoolshop/websketch-ir`) | 10-control live `node:http` reference calibration (`7/7` caught, `0/3` FPs) + PT0 (`ai-jam-sessions` Cockpit, 5 findings) + PT1 (`charter-worlds` Studio, 6 findings, 0 rubric changes) |
 | low-vision | Pressure-tested v0.1.0 (PT0 on MDN ARIA, 2026-06-02) | Visual access under real density (zoom/reflow, contrast on photos & charts, focus under custom themes, spatial orientation, magnifier behavior) | PT0 — 10 findings (2C/4H), exercised 4/4 hard-failure patterns; rubric unchanged |
-| screen-reader-task | Pressure-tested v0.1.0 (PT0 on react.dev/learn, 2026-06-02) | Task continuity and completion through a screen reader — not just ARIA validity | PT0 — 13 findings (2C/5H), exercised 3/4 hard-failure patterns; rubric unchanged |
+| screen-reader-task | Pressure-tested v0.1.0 (PT0 on react.dev/learn, 2026-06-02) | Task continuity and completion through a screen reader — not just ARIA validity | PT0 — 13 findings (2C/6H), exercised 3/4 hard-failure patterns; rubric unchanged |
 | color-dependence | Pressure-tested v0.1.0 (PT0 on microsoft/vscode GitHub Actions, 2026-06-02) | Meaning conveyed by color alone, including the contrast-pass / hue-fail boundary scanners cannot see | PT0 — 10 findings (1C/4H), exercised 3/5 hard-failure patterns; direct CP-HF evidence from Primer's own token source; rubric unchanged |
 | motor-access | Pressure-tested v0.1.0 (PT0 on GOV.UK Design System, 2026-06-02) | Interaction cost for motor-impaired users (keyboard path, target size, drag dependence, timeout pressure, undo) | PT0 — 8 findings + 12 positive observations (0C/2H), overall **warn**; calibration result on a healthy target; rubric unchanged |
 | ai-trust-surface | Pressure-tested v0.1.0 (PT0 on Bing SSR + first-party AI-trust docs, 2026-06-14) | Forced trust, opaque AI behavior, no recovery from AI mistakes, no provenance | PT0 — 9 findings (5H/4M), 4 Observed, Section 7 passed on a reproducible Bing misfire; overall **warn**; rubric unchanged |
@@ -86,7 +86,7 @@ There are no outstanding audit-family proposals. New audits are added one at a t
 
 ### TL-1 · Runner CLI
 
-Currently audits are invoked by asking Claude "Run cognitive-load audit on `<target>`." A real CLI replaces that with `audit run cognitive-load --target <url>` and produces evidence files directly. Probably `@dogfood-lab/audit-cli` on npm. Removes the `"private": true` flag on `package.json` when this lands. Triggers `SHIP_GATE.md` "Future applicability" items — re-check A5 / A6 / B2 / B3 / C4 / C5.
+Currently audits are invoked by asking an AI agent runner "Run cognitive-load audit on `<target>`." A dedicated runner CLI replaces that with `audit run cognitive-load --target <url>` and produces evidence files directly (likely `@dogfood-lab/audit-cli` on npm alongside `@dogfood-lab/interface-audits`). Triggers `SHIP_GATE.md` "Future applicability" items — re-check A5 / A6 / B2 / B3 / C4 / C5.
 
 ### TL-2 · Runner MCP server
 
@@ -98,7 +98,6 @@ Candidates that have accumulated and need a real version cut:
 
 - Section 5 sub-shape split (`removed_with_workaround` / `removed_without_equivalent`) — adopt after PT3 produces live-observed Removed evidence
 - `vendor_documented` field on Inferred findings (for doc-fallback runs — flag that the inference is from vendor docs not framework class)
-- Audit-prefix collision check (across all audits at validation time)
 - Optional `screenshot_refs[]` field on findings for evidence file references
 
 ### TL-4 · Self-audit cadence
@@ -127,7 +126,7 @@ These are the rules that keep the audit honest. Carried forward from doctrine ra
 
 4. **SKIP items get applicability reasons + a Future applicability punch list.** Don't blanket-SKIP "because it's just docs." Don't write "N/A." Treat SKIP'd `[mcp]` `[cli]` `[vsix]` `[desktop]` items as a working list of "re-check when this surface ships." `SHIP_GATE.md` has the table.
 
-5. **Translations run locally.** Per `~/.claude/CLAUDE.md` standing rule. Advisor sessions have permission; Sonnet kickoff sessions defer to user. Either way: never inside Claude's context.
+5. **Translations run locally.** `README.*.md` translations run via `polyglot-mcp` against local Ollama (`TranslateGemma`), never via paid cloud translation APIs.
 
 6. **Each audit must declare what it catches.** README header line: `catches: <one-line description>`. If an audit can't crisply name what burden it catches that generic scanners miss, it's not ready for Draft state.
 

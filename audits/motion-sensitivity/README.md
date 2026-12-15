@@ -57,7 +57,13 @@ At PT0 (linear.app), `unstoppable_motion` and `reduced_motion_ignored` were exer
 | [`skill/SKILL.md`](skill/SKILL.md) | Executable skill that runs the audit |
 | [`schemas/finding.extensions.json`](schemas/finding.extensions.json) | Motion-specific extension to the base finding schema (`mo_trigger_pattern`, `wcag_sc`) |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history and hardening trail |
-| [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md) | Ranked PT0 target shortlist + exit criteria |
+| [`evidence/`](evidence/) | Completed PT0 evidence (`pt0-linear/`) and pre-PT0 shortlist (`PT0-candidates.md`) |
+
+## Evidence
+
+| Run | Type | Target | Outcome |
+|---|---|---|---|
+| [`pt0-linear/`](evidence/pt0-linear/) | Pressure test (Path 2 HTML + 17 stylesheets) | `linear.app` marketing homepage | 3 findings (1 High, 2 Low) + 4 open questions + 4 positive observations; overall `warn`; 4 second-pass opacity-only downgrades confirmed discipline rule; rubric unchanged |
 
 ## How to invoke
 

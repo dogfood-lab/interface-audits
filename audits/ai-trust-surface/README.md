@@ -35,12 +35,13 @@ An earlier attempt against Perplexity ([`evidence/pt0-perplexity/`](evidence/pt0
 
 The PT0 target shortlist is in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md). See [`CHANGELOG.md`](CHANGELOG.md) for version history, the external-verification trail, the PT0 result, and dropped citations.
 
-## Boundary with the Cognitive Load audit
+## Boundary with Cognitive Load and Handler-Wiring audits
 
 Source provenance overlaps the [Cognitive Load audit's Section 4 — AI Compression Risk](../cognitive-load/RUBRIC.md). The boundary is resolved by **reference-and-extend**:
 
 - **Cognitive Load Section 4 owns the AI-summary source-provenance check**, with its severity precondition: Critical only when the user provided a source, the system fetched one, the UI implies grounding, or the output replaces an inspectable source with an uninspectable summary.
 - **AI Trust Surface Section 0 extends it into a full provenance doctrine** — attribution as a testable property [F14], the "RAG does not eliminate fabrication" floor [F15], citation existence/support [F16], correctness-vs-faithfulness [F17], data/training provenance [F29] — and **adopts the same Critical precondition** so it does not over-fire on generic unsourced output. See the boundary note in [`RUBRIC.md`](RUBRIC.md).
+- **Handler & Backend-Wiring ([`handler-wiring`](../handler-wiring/RUBRIC.md), `HW`) owns general UI-to-backend causal wiring:** whether buttons attach live handlers, hit real routes with contract-valid payloads, and surface network/storage failures honestly. AI Trust Surface Section 5 (`placebo_control`) focuses specifically on whether an AI steering, personalization, or feedback toggle observably alters model/ranking output rather than providing an illusion of AI governance.
 
 ## Files
 
@@ -50,7 +51,14 @@ Source provenance overlaps the [Cognitive Load audit's Section 4 — AI Compress
 | [`skill/SKILL.md`](skill/SKILL.md) | Executable skill that runs the audit |
 | [`schemas/finding.extensions.json`](schemas/finding.extensions.json) | AI-trust-specific extension to the base finding schema (`at_trust_pattern`, `hax_phase`) |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history, external-verification trail, dropped citations |
-| [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md) | Ranked PT0 target shortlist + exit criteria |
+| [`evidence/`](evidence/) | Completed PT0 evidence (`pt0-bing/`, superseded `pt0-perplexity/`) and pre-PT0 shortlist (`PT0-candidates.md`) |
+
+## Evidence
+
+| Run | Type | Target | Outcome |
+|---|---|---|---|
+| [`pt0-bing/`](evidence/pt0-bing/) | Pressure test (Path 2 SSR + first-party trust docs) | Bing SSR search + Google/DDG/TikTok/YouTube/Netflix/Anthropic trust surfaces | 9 findings (5 High, 4 Medium, 4 Observed) + 2 open questions + 3 positive observations; overall `warn`; Section 7 passed on reproducible Bing misfire; rubric unchanged |
+| [`pt0-perplexity/`](evidence/pt0-perplexity/) | Superseded PT0 attempt (HTTP 403 doc-fallback) | Perplexity AI (403-walled) | Retained as calibration record of Section 7 failing honestly when failure-case observation is blocked |
 
 ## Research grounding
 

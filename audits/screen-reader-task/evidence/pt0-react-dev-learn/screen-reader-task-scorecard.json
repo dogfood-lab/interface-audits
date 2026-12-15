@@ -99,7 +99,7 @@
   "summary": {
     "overall_status": "fail",
     "critical_count": 2,
-    "high_count": 5,
+    "high_count": 6,
     "medium_count": 4,
     "low_count": 1,
     "open_question_count": 5,

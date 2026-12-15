@@ -31,7 +31,7 @@ npm run verify
 
 This runs six checks in sequence:
 
-1. **`verify:schemas`** — every `*-scorecard.json` under `audits/*/evidence/<run-id>/` validates against `shared/schemas/scorecard.base.schema.json` and `finding.base.schema.json` (plus `control-wiring-map.schema.json` and `CoverageLedger` for `handler-wiring`).
+1. **`verify:schemas`** — every `*-scorecard.json` under `audits/*/evidence/<run-id>/` validates against `shared/schemas/scorecard.base.schema.json`, `finding.base.schema.json`, and its audit-specific `audits/<audit>/schemas/finding.extensions.json` across all 8 audits — plus unique `audit_prefix` headers, section-key membership, exact `summary` severity/section counts, and `control-wiring-map.schema.json` + `CoverageLedger` for `handler-wiring`.
 2. **`verify:hw`** — spins up the 10-control live `node:http` + `@mcptoolshop/websketch-ir` calibration harness (`10/10` controls, `7/7` failure classes caught, `0/3` false positives) and cross-verifies committed `handler-wiring` evidence bundles.
 3. **`verify:links`** — every relative markdown link in every `*.md` file resolves to an existing file. Skips external links, anchors, and links inside fenced or inline code blocks.
 4. **`npm test`** — runs property-based `fast-check` fuzz tests and `handler-wiring` calibration & zero-spend Colab T4 shard-planner unit tests (`npm run colab:plan` plans shards across multi-route portfolios offline at `$0.00`).
@@ -59,12 +59,13 @@ See [Usage](../usage/) for what to do with those outputs.
 
 ## Read past evidence
 
-The repo ships with four completed audit runs you can browse:
+The repo ships with 13 completed audit runs across all 8 audits under `audits/<audit>/evidence/<run-id>/` — including four foundational runs in `audits/cognitive-load/evidence/`:
 
-- **`evidence/pt0/`** — Pressure Test 0 on claude.ai (produced the v0.1 rubric patches)
-- **`evidence/pt1-github-narrow/`** — Pressure Test 1 on GitHub's responsive layout (produced the v0.2 Section 5 taxonomy)
-- **`evidence/pt2-outlook-doc-fallback/`** — Pressure Test 2 on Outlook's Simplified Ribbon, run as documentation-fallback. First draft overclaimed Removed findings; honest reclassification moved them to Hidden. The calibration record is in the auditor notes.
-- **`evidence/dogfood-1-research-os-handbook/`** — Dogfood Run 1 on the research-os handbook. Healthy result: 8 findings + 4 positive observations, no rubric churn.
+- **`audits/cognitive-load/evidence/pt0/`** — Pressure Test 0 on claude.ai (produced the v0.1 rubric patches)
+- **`audits/cognitive-load/evidence/pt1-github-narrow/`** — Pressure Test 1 on GitHub's responsive layout (produced the v0.2 Section 5 taxonomy)
+- **`audits/cognitive-load/evidence/pt2-outlook-doc-fallback/`** — Pressure Test 2 on Outlook's Simplified Ribbon (documentation-fallback calibration record)
+- **`audits/cognitive-load/evidence/dogfood-1-research-os-handbook/`** — Dogfood Run 1 on the research-os handbook (`8` findings + `4` positive observations)
+- **Sibling audit calibrations (`HW`, `LV`, `SR`, `CD`, `MA`, `AT`, `MO`)** — browse `audits/handler-wiring/evidence/{pt0-ai-jam-cockpit,pt1-charter-worlds-studio}/`, `audits/low-vision/evidence/pt0-mdn-aria/`, `audits/screen-reader-task/evidence/pt0-react-dev-learn/`, `audits/color-dependence/evidence/pt0-vscode-actions/`, `audits/motor-access/evidence/pt0-govuk-multi-step-form/`, `audits/ai-trust-surface/evidence/pt0-bing/`, and `audits/motion-sensitivity/evidence/pt0-linear/`.
 
 Each run is three files. Start with `*-findings.md`.
 

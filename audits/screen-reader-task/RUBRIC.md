@@ -308,7 +308,7 @@ orientation-preserving — not merely valid.}
 
 `AT/browser pairs:` is an additive field declared in this audit's [`schemas/finding.extensions.json`](schemas/finding.extensions.json). It does not replace any base field.
 
-**Severity definitions.** This audit uses the shared four-level model in `../../shared/severity-model.md` unchanged — Critical / High / Medium / Low — and the shared section-Fail threshold: **a single Critical OR three Highs in any one section produces a section-level Fail**, and any section Fail produces an overall Fail.
+**Severity definitions.** This audit uses the shared four-level model in [`../../shared/severity-model.md`](../../shared/severity-model.md) unchanged — Critical / High / Medium / Low — and the shared section-Fail threshold: **a single Critical OR three Highs in any one section produces a section-level Fail**, and any section Fail produces an overall Fail.
 
 | Severity | Meaning in this audit |
 |---|---|
@@ -317,9 +317,9 @@ orientation-preserving — not merely valid.}
 | Medium | Friction that slows but does not block the task on the tested pair; non-core surfaces. |
 | Low | Polish-level. Unlabeled secondary region [6], wording, edge-case states. |
 
-The **Section 4 precondition** (error/empty state with none of landmark, live region, or heading = Critical; unassociated form labels/errors = Critical) lives in this rubric, not in `../../shared/severity-model.md`, exactly as the cognitive-load audit keeps its Section 4 precondition local.
+The **Section 4 precondition** (error/empty state with none of landmark, live region, or heading = Critical; unassociated form labels/errors = Critical) lives in this rubric, not in [`../../shared/severity-model.md`](../../shared/severity-model.md), exactly as the cognitive-load audit keeps its Section 4 precondition local.
 
-**Load-displaced-to enum.** The `Load displaced to:` field uses one or more of the eleven shared values from `../../shared/finding-format.md`. This enum is fixed and shared; this audit does not add to it. Map screen reader failures onto it:
+**Load-displaced-to enum.** The `Load displaced to:` field uses one or more of the eleven shared values from [`../../shared/finding-format.md`](../../shared/finding-format.md). This enum is fixed and shared; this audit does not add to it. Map screen reader failures onto it:
 
 - Lost focus on a route change, or a silent view transition → `navigation` + `time`
 - A dynamic update that never announces → `verification` + `memory` (the user must re-read to confirm state)
@@ -371,7 +371,7 @@ The skill that runs this audit lives at [`skill/SKILL.md`](skill/SKILL.md). It w
 
 **Hierarchy.** The rubric is canonical. The skill never invents criteria. If the rubric and the skill disagree, the rubric wins. Updates to audit criteria go in this file first; the skill is updated to match. Pressure-test outputs live under `evidence/<run-id>/`.
 
-This audit is currently **Draft** — the rubric is authored and research-grounded, but it has not yet been pressure-tested against a live target. The PT0 candidate shortlist is in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md).
+This audit is **Pressure-tested (`v0.1.0`)** — PT0 completed on `react.dev/learn` ([`evidence/pt0-react-dev-learn/`](evidence/pt0-react-dev-learn/), 2026-06-02) with zero rubric edits. The pre-run PT0 candidate shortlist is preserved in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md).
 
 ---
 
@@ -400,4 +400,4 @@ This audit is currently **Draft** — the rubric is authored and research-ground
 
 ---
 
-*v0.1 (Draft) — rubric authored 2026-06-02 via study-swarm (research-grounded). Eight sections, the Screen Reader Task Law, a Section 4 severity precondition (error perceivability + form association), and the `AT/browser pairs` finding field. Not yet pressure-tested. The boundary from axe/ARIA validators is the discriminator: those tools check ARIA validity; this audit checks task completion. PT0 candidate shortlist: [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md). See [`CHANGELOG.md`](CHANGELOG.md) for status.*
+*v0.1.0 — Pressure-tested (2026-06-02, PT0 on `react.dev/learn` in [`evidence/pt0-react-dev-learn/`](evidence/pt0-react-dev-learn/); rubric unchanged). Eight sections grounded in 21 verified empirical findings, the Screen Reader Task Law, a Section 4 severity precondition (error perceivability + form association), and the `at_browser_pairs` finding field. Next transition (`Pressure-tested -> Frozen`) awaits a live-AT PT1 on a second target. See [`CHANGELOG.md`](CHANGELOG.md) for status.*

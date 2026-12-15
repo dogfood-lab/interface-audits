@@ -14,11 +14,31 @@ The audit's law:
 
 > A task that is completable only with precise, sustained, or fast pointer input is not accessible — it is *expensive*. Any interface that requires a mouse, a drag, a small-target hit, or an act-within-N-seconds where a single click, a keyboard path, a larger target, or more time would do has not made the task harder to understand. It has made it harder to *perform*.
 
+## Sections
+
+| # | Key | What it checks |
+|---|---|---|
+| 0 | `keyboard_path` | Complete keyboard operability, logical focus sequence, and zero inescapable keyboard traps |
+| 1 | `pointer_precision` | Rendered target dimensions (≥24×24 / 44×44 CSS px) and adjacent spacing against mis-taps |
+| 2 | `drag_dependence` | Single-pointer / keyboard alternatives to drag-and-drop, sliders, and canvas panning |
+| 3 | `timeout_pressure` | Session, wizard, and auto-advance timers that can be turned off, adjusted, or extended |
+| 4 | `undo_recovery` | Up-event activation, confirmation gates, and cheap undo after accidental activation |
+| 5 | `error_recovery` | Escape dismissal and low-effort recovery from failed gestures or validation errors |
+| 6 | `configuration_cost` | Effort required to reach motor accommodations while already constrained |
+| 7 | `evidence` | Whether keyboard-only and single-pointer-no-drag paths were exercised on realistic dense state |
+
+## Boundary with the Handler-Wiring audit
+
+This audit is a sibling of [`handler-wiring`](../handler-wiring/RUBRIC.md) (`HW`), not an overlap:
+
+- **Motor Access (`MA`)** evaluates physical and temporal *interaction cost vs. exclusion* (`interaction_cost_class`) required to actuate a control or recover from a mis-tap.
+- **Handler & Backend-Wiring (`HW`)** evaluates *causal execution and transactional honesty* once a control is actuated (whether a handler fires, talks to a live contract-valid route, guards against duplicate mutation, and surfaces backend errors truthfully).
+
 ## State
 
-**Draft — rubric authored, not yet pressure-tested.** The rubric exists and is research-grounded (29 verified findings from the motor-access literature), but no pressure test has been run against a real target yet. Per the lifecycle rule, a Draft audit is not an official audit until it has at least one pressure test in `evidence/<pt-id>/`. The PT0 target shortlist is in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md).
+**Pressure-tested v0.1.0.** One pressure test completed ([`evidence/pt0-govuk-multi-step-form/`](evidence/pt0-govuk-multi-step-form/), 2026-06-02) against the GOV.UK Design System multi-task pattern; the rubric required zero edits and calibrated cleanly on a healthy target (`warn` overall, 8 findings + 12 positive observations). Revision candidates (`RC-MA-01`..`04`) are parked in [`CHANGELOG.md`](CHANGELOG.md) pending a live session-timeout PT1.
 
-See [`CHANGELOG.md`](CHANGELOG.md) for version history and [`../../shared/audit-lifecycle.md`](../../shared/audit-lifecycle.md) for the state machine.
+The pre-run PT0 target shortlist is preserved in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md). See [`CHANGELOG.md`](CHANGELOG.md) for version history and [`../../shared/audit-lifecycle.md`](../../shared/audit-lifecycle.md) for the state machine.
 
 ## Files
 
@@ -26,9 +46,15 @@ See [`CHANGELOG.md`](CHANGELOG.md) for version history and [`../../shared/audit-
 |---|---|
 | [`RUBRIC.md`](RUBRIC.md) | Canonical audit doctrine — 8 sections, the Motor Access Law, research grounding, severity preconditions |
 | [`skill/SKILL.md`](skill/SKILL.md) | Executable skill that runs the audit |
-| [`schemas/finding.extensions.json`](schemas/finding.extensions.json) | Motor-access-specific extension to the base finding schema |
+| [`schemas/finding.extensions.json`](schemas/finding.extensions.json) | Motor-access-specific extension to the base finding schema (`interaction_cost_class`) |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history and pending changes |
-| [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md) | Ranked shortlist of PT0 calibration targets |
+| [`evidence/`](evidence/) | Completed pressure-test evidence (`pt0-govuk-multi-step-form/`) and pre-PT0 shortlist (`PT0-candidates.md`) |
+
+## Evidence
+
+| Run | Type | Target | Outcome |
+|---|---|---|---|
+| [`pt0-govuk-multi-step-form/`](evidence/pt0-govuk-multi-step-form/) | Pressure test (Path 2 DOM/CSS/JS) | GOV.UK Design System `complete-multiple-tasks` pattern | 8 findings (0 Critical, 2 High, 2 Medium, 4 Low) + 4 open questions + 12 positive observations; overall `warn` calibration on a healthy target; rubric unchanged |
 
 ## Research grounding
 
@@ -44,7 +70,7 @@ This audit is grounded in the empirical motor-access literature rather than firs
 
 The boundary that runs through all five: distinguish **exclusion** (impossible without a mouse / a drag / a fast hand — Critical) from **cost** (possible but high-effort, high-precision, or time-pressured — scales Low to High). See the boundary rule in [`RUBRIC.md`](RUBRIC.md).
 
-None of these patterns has been pressure-tested yet — this is a Draft. The PT0 shortlist in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md) names the targets that would exercise each one.
+At PT0 ([`evidence/pt0-govuk-multi-step-form/`](evidence/pt0-govuk-multi-step-form/)), `target_too_small_or_crowded` and `misactivation_no_recovery` were exercised while `mouse_only_control_no_keyboard_path` and `drag_only_no_single_pointer_alternative` passed cleanly on GOV.UK's semantic HTML baseline; a live-timeout PT1 is next.
 
 ## How to invoke
 

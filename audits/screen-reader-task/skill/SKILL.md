@@ -11,7 +11,7 @@ This skill executes the rubric in [`../RUBRIC.md`](../RUBRIC.md). It does not in
 
 - **The rubric is canonical.** Every finding traces to a section and audit question in `RUBRIC.md`. If a finding doesn't map to one of the 8 sections, it is not a finding produced by this skill.
 - **Completion, not validity.** Axe checks whether the ARIA is valid; this skill checks whether the task *completes*. A surface that passes axe can still fail this audit. Never treat a green scanner run as a pass — the scanner covers ~32% of WCAG 2.1 AA criteria and ~57% of issues by volume; this audit's whole subject is the rest.
-- **Identify where the load moved.** Every finding must populate `Load displaced to:` using one or more values from the shared load-displaced-to enum in `../../shared/finding-format.md`. A vague displacement target is a weak finding.
+- **Identify where the load moved.** Every finding must populate `Load displaced to:` using one or more values from the shared load-displaced-to enum in [`../../../shared/finding-format.md`](../../../shared/finding-format.md). A vague displacement target is a weak finding.
 - **Record the AT/browser pairs.** Results are pair-dependent (`aria-errormessage`, modal containment, and route-change focus all diverge across NVDA+Firefox, JAWS+Chrome, VoiceOver+Safari). Every finding sets `AT/browser pairs:` to the pairs that reproduced it. A finding on one pair and not another is still a finding — name the pairs.
 - **Evidence required.** Findings carry an evidence state: **Observed** (seen directly in a live AT session), **Inferred** (strongly implied by DOM/ARIA pattern, framework behavior, or spec clause), or **Open question** (plausible but unconfirmed). Findings without evidence are recorded as open questions, not laundered into confirmed issues. A scanner reporting an attribute as "present" is **not** Observed evidence of correct behavior — verify the announcement at runtime.
 - **The report obeys its own audit.** Output must meet plain-language, short-sentence, structured-heading conventions. No adaptive simplification of the report itself.
@@ -56,7 +56,7 @@ outputs:
   - remediation-priority-list.md         # findings ordered by severity × leverage
 ```
 
-Write all three under `evidence/<run-id>/` where `run-id` is a short slug for the run (e.g. `pt0`, `pt0-sr-spa-form`, `dogfood-1-handbook`). The scorecard conforms to `../../shared/schemas/scorecard.base.schema.json`; findings conform to `../../shared/schemas/finding.base.schema.json` plus this audit's `../schemas/finding.extensions.json`.
+Write all three under `evidence/<run-id>/` where `run-id` is a short slug for the run (e.g. `pt0-react-dev-learn`, `pt1-sr-spa-form`, `dogfood-1-handbook`). The scorecard conforms to [`../../../shared/schemas/scorecard.base.schema.json`](../../../shared/schemas/scorecard.base.schema.json); findings conform to [`../../../shared/schemas/finding.base.schema.json`](../../../shared/schemas/finding.base.schema.json) plus this audit's [`../schemas/finding.extensions.json`](../schemas/finding.extensions.json).
 
 ## Scorecard schema
 
@@ -64,8 +64,8 @@ Section keys are snake_case and match the rubric sections in order.
 
 ```json
 {
-  "audit_id": "sra-YYYYMMDD-{slug}",
-  "rubric_version": "v0.1 (Draft)",
+  "audit_id": "sr-YYYYMMDD-{slug}",
+  "rubric_version": "v0.1.0",
   "rubric_path": "../../RUBRIC.md",
   "target": {
     "type": "url|screenshot|component_code|app_flow_description|product_surface_notes|documentation",
@@ -125,8 +125,8 @@ Section keys are snake_case and match the rubric sections in order.
    - For attribute-dependent checks (live regions, `aria-errormessage`/`aria-describedby`, `aria-modal`), verify the **announced behavior at runtime**, not the presence of the attribute. A scanner-reported "present" attribute does not close the finding.
    - Where evidence is insufficient, record the gap as an open question rather than guessing. ("Evidence required: live NVDA+Firefox pass on {surface} to confirm the route-change announcement.")
    - Produce zero or more findings per section, each with `AT/browser pairs:` populated. Apply Section 4's severity precondition where the section is Error recovery.
-   - Where a live AT session is not available (no rig, auth gate), use the documentation/DOM-pattern fallback per `../../shared/evidence-states.md` — mark findings Inferred, cite the specific attribute pattern or spec clause, and record the limitation in `context.viewport_render_limitation`.
-3. **Score each section.** Pass / Warn / Fail per `../../shared/severity-model.md`:
+   - Where a live AT session is not available (no rig, auth gate), use the documentation/DOM-pattern fallback per [`../../../shared/evidence-states.md`](../../../shared/evidence-states.md) — mark findings Inferred, cite the specific attribute pattern or spec clause, and record the limitation in `context.viewport_render_limitation`.
+3. **Score each section.** Pass / Warn / Fail per [`../../../shared/severity-model.md`](../../../shared/severity-model.md):
    - **Fail** = 1 Critical OR 3+ Highs in the section
    - **Warn** = any finding below the Fail threshold, or an unresolved open question
    - **Pass** = no findings and no open questions
@@ -141,7 +141,7 @@ Section keys are snake_case and match the rubric sections in order.
 | **Inferred** | Strongly implied by DOM/ARIA pattern, framework behavior, or spec clause, but not directly heard on the run | Use sparingly; the inference chain (which attribute, which spec clause, which framework default) must be explicit in the Evidence line |
 | **Open question** | Plausible issue, but evidence is insufficient | Default for findings missing direct AT observation; resolve before promoting to confirmed |
 
-A finding with no clear evidence state defaults to Open question. See `../../shared/evidence-states.md`.
+A finding with no clear evidence state defaults to Open question. See [`../../../shared/evidence-states.md`](../../../shared/evidence-states.md).
 
 ## Exit criteria check
 
@@ -166,7 +166,7 @@ Include the check in the scorecard JSON under `exit_criteria_check`.
 - **Test a single AT/browser pair and report it as general.** Behavior diverges across pairs; record which pairs reproduced each finding.
 - **Audit a page instead of a task.** The unit is a task completed end to end. A page with no task defined cannot be scored.
 - **Skip the AT/browser-pairs field.** Every finding must populate it. An empty pairs field downgrades the finding to an open question.
-- **Skip the load-displacement field.** Every finding must populate `Load displaced to:` from the shared enum in `../../shared/finding-format.md`. "Other" is not an option.
+- **Skip the load-displacement field.** Every finding must populate `Load displaced to:` from the shared enum in [`../../../shared/finding-format.md`](../../../shared/finding-format.md). "Other" is not an option.
 - **Treat positive observations as findings.** Positive observations (a section that completes the task cleanly) go in the `positive_observations` array, not `findings`.
 - **Adaptively simplify the audit report itself.** The output is for humans under varying constraint and must obey the plain-language conventions.
 
@@ -182,12 +182,12 @@ A useful run should be able to detect at least these four patterns. Record which
 ## Where to file each output
 
 ```
-screen-reader-task/
-├── RUBRIC.md          # canonical rubric
+audits/screen-reader-task/
+├── RUBRIC.md                          # canonical rubric
 ├── skill/
 │   └── SKILL.md                       # this file
 └── evidence/
-    ├── PT0-candidates.md              # PT0 target shortlist (pre-run)
+    ├── PT0-candidates.md              # pre-PT0 target shortlist
     └── <run-id>/                      # one folder per pressure test / dogfood run
         ├── screen-reader-task-findings.md
         ├── screen-reader-task-scorecard.json

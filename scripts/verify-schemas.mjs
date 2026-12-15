@@ -2,11 +2,14 @@
 /**
  * verify-schemas.mjs
  *
- * Validates every *-scorecard.json under audits/<audit>/evidence/<run-id>/ against
- * the base scorecard schema (shared/schemas/scorecard.base.schema.json), every
- * embedded finding against the base finding schema AND its audit-specific
- * finding.extensions.json schema, and every control-wiring-map.json under
- * audits/handler-wiring/evidence/<run-id>/ against control-wiring-map.schema.json.
+ * Validates every *-scorecard.json under audits/<audit>/evidence/<run-id>/ against:
+ *   1. Base scorecard schema (shared/schemas/scorecard.base.schema.json)
+ *   2. Base finding schema (shared/schemas/finding.base.schema.json)
+ *   3. Audit-specific extension schema (audits/<audit>/schemas/finding.extensions.json) across ALL 8 audits
+ *   4. Cross-field invariants: unique audit_prefix headers, finding ID prefix match,
+ *      finding.section / secondary_section membership in scorecard.sections, and
+ *      exact summary finding-severity + section-status counts
+ *   5. handler-wiring CoverageLedger + control-wiring-map.json schema conformance
  *
  * Exits 0 if all artifacts validate. Exits 1 if any do not.
  *
@@ -77,6 +80,42 @@ export async function createValidators() {
     }
   }
 
+  const readmeFiles = await glob('audits/*/README.md', {
+    cwd: REPO_ROOT,
+    absolute: true,
+  });
+  const auditPrefixesBySlug = new Map();
+  const prefixOwners = new Map();
+  const prefixCollisionErrors = [];
+
+  for (const readmeFile of readmeFiles.sort()) {
+    const relParts = path.relative(REPO_ROOT, readmeFile).split(path.sep);
+    const auditSlug = relParts[1];
+    const text = await readFile(readmeFile, 'utf8');
+    const prefixMatch = text.match(/^audit_prefix:\s*([A-Z]{2,4})\s*$/m);
+    const stateMatch = text.match(/^state:\s*(.+)$/m);
+    const catchesMatch = text.match(/^catches:\s*(.+)$/m);
+    if (!prefixMatch) {
+      prefixCollisionErrors.push(`audits/${auditSlug}/README.md missing valid 'audit_prefix:' header`);
+    } else {
+      const prefix = prefixMatch[1];
+      auditPrefixesBySlug.set(auditSlug, prefix);
+      if (prefixOwners.has(prefix)) {
+        prefixCollisionErrors.push(
+          `Duplicate audit_prefix '${prefix}' declared by both '${prefixOwners.get(prefix)}' and '${auditSlug}'`
+        );
+      } else {
+        prefixOwners.set(prefix, auditSlug);
+      }
+    }
+    if (!stateMatch) {
+      prefixCollisionErrors.push(`audits/${auditSlug}/README.md missing 'state:' header`);
+    }
+    if (!catchesMatch) {
+      prefixCollisionErrors.push(`audits/${auditSlug}/README.md missing 'catches:' header`);
+    }
+  }
+
   return {
     ajv,
     validateScorecard,
@@ -84,6 +123,8 @@ export async function createValidators() {
     validateControlWiringMap,
     validateHwCoverageLedger,
     extensionValidatorsByAudit,
+    auditPrefixesBySlug,
+    prefixCollisionErrors,
     findingSchema,
     scorecardSchema,
     hwWiringMapSchema,
@@ -92,18 +133,31 @@ export async function createValidators() {
 
 export function validateScorecardDocument(
   doc,
-  { validateScorecard, validateFinding, extensionValidatorsByAudit, validateHwCoverageLedger },
+  {
+    validateScorecard,
+    validateFinding,
+    extensionValidatorsByAudit,
+    validateHwCoverageLedger,
+    auditPrefixesBySlug,
+  },
   options = {}
 ) {
   const scorecardErrors = [];
   const findingErrors = [];
   const auditSlug = options.auditSlug ?? null;
+  const checkCrossFieldInvariants = options.checkCrossFieldInvariants ?? Boolean(auditSlug);
   const validateExt =
     auditSlug && extensionValidatorsByAudit ? extensionValidatorsByAudit.get(auditSlug) : null;
+  const expectedPrefix =
+    auditSlug && auditPrefixesBySlug ? auditPrefixesBySlug.get(auditSlug) ?? null : null;
 
   const ok = validateScorecard(doc);
   if (!ok) {
     scorecardErrors.push(...formatAjvErrors(validateScorecard.errors));
+  }
+
+  if (auditSlug && extensionValidatorsByAudit && !validateExt) {
+    scorecardErrors.push(`/audits/${auditSlug}/schemas/finding.extensions.json is missing`);
   }
 
   if (auditSlug === 'handler-wiring' && doc !== null && typeof doc === 'object') {
@@ -116,6 +170,13 @@ export function validateScorecardDocument(
     }
   }
 
+  const sectionKeys =
+    doc !== null && typeof doc === 'object' && doc.sections && typeof doc.sections === 'object' && !Array.isArray(doc.sections)
+      ? Object.keys(doc.sections)
+      : null;
+
+  const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+
   if (doc !== null && typeof doc === 'object' && Array.isArray(doc.findings)) {
     doc.findings.forEach((finding, i) => {
       const errs = [];
@@ -123,12 +184,7 @@ export function validateScorecardDocument(
       if (!ok2) {
         errs.push(...formatAjvErrors(validateFinding.errors));
       }
-      if (
-        auditSlug === 'handler-wiring' &&
-        validateExt &&
-        finding !== null &&
-        typeof finding === 'object'
-      ) {
+      if (validateExt && finding !== null && typeof finding === 'object') {
         const okExt = validateExt(finding);
         if (!okExt) {
           errs.push(...formatAjvErrors(validateExt.errors));
@@ -139,6 +195,24 @@ export function validateScorecardDocument(
           if (!(reqKey in finding) || finding[reqKey] === undefined || finding[reqKey] === null) {
             errs.push(`/${reqKey} is required on handler-wiring findings`);
           }
+        }
+      }
+      if (checkCrossFieldInvariants && finding !== null && typeof finding === 'object') {
+        if (typeof finding.severity === 'string' && finding.severity in severityCounts) {
+          severityCounts[finding.severity]++;
+        }
+        if (expectedPrefix && typeof finding.id === 'string' && !finding.id.startsWith(`${expectedPrefix}-`)) {
+          errs.push(`/id '${finding.id}' must use audit prefix '${expectedPrefix}-'`);
+        }
+        if (sectionKeys && typeof finding.section === 'string' && !sectionKeys.includes(finding.section)) {
+          errs.push(`/section '${finding.section}' is not present in scorecard.sections`);
+        }
+        if (
+          sectionKeys &&
+          typeof finding.secondary_section === 'string' &&
+          !sectionKeys.includes(finding.secondary_section)
+        ) {
+          errs.push(`/secondary_section '${finding.secondary_section}' is not present in scorecard.sections`);
         }
       }
       if (errs.length > 0) {
@@ -152,6 +226,45 @@ export function validateScorecardDocument(
     });
   }
 
+  if (
+    checkCrossFieldInvariants &&
+    doc !== null &&
+    typeof doc === 'object' &&
+    doc.summary &&
+    typeof doc.summary === 'object' &&
+    !Array.isArray(doc.summary) &&
+    Array.isArray(doc.findings)
+  ) {
+    for (const sev of ['critical', 'high', 'medium', 'low']) {
+      const key = `${sev}_count`;
+      if (typeof doc.summary[key] === 'number' && doc.summary[key] !== severityCounts[sev]) {
+        scorecardErrors.push(
+          `/summary/${key} (${doc.summary[key]}) does not match actual ${sev} findings (${severityCounts[sev]})`
+        );
+      }
+    }
+    if (sectionKeys) {
+      const secCounts = { pass: 0, warn: 0, fail: 0 };
+      for (const sec of Object.values(doc.sections)) {
+        if (sec && typeof sec === 'object' && typeof sec.status === 'string' && sec.status in secCounts) {
+          secCounts[sec.status]++;
+        }
+      }
+      const map = [
+        ['sections_passed', 'pass'],
+        ['sections_warned', 'warn'],
+        ['sections_failed', 'fail'],
+      ];
+      for (const [sumKey, statusKey] of map) {
+        if (typeof doc.summary[sumKey] === 'number' && doc.summary[sumKey] !== secCounts[statusKey]) {
+          scorecardErrors.push(
+            `/summary/${sumKey} (${doc.summary[sumKey]}) does not match actual '${statusKey}' sections (${secCounts[statusKey]})`
+          );
+        }
+      }
+    }
+  }
+
   return {
     ok: scorecardErrors.length === 0 && findingErrors.length === 0,
     scorecardErrors,
@@ -161,6 +274,15 @@ export function validateScorecardDocument(
 
 export async function main() {
   const validators = await createValidators();
+  let failed = 0;
+
+  if (validators.prefixCollisionErrors?.length > 0) {
+    for (const msg of validators.prefixCollisionErrors) {
+      failed++;
+      console.error(`[FAIL] audit header invariant: ${msg}`);
+    }
+  }
+
   const files = (await glob(SCORECARD_GLOB, { cwd: REPO_ROOT, absolute: true })).sort();
 
   if (files.length === 0) {
@@ -168,7 +290,6 @@ export async function main() {
     process.exit(1);
   }
 
-  let failed = 0;
   for (const file of files) {
     const rel = path.relative(REPO_ROOT, file);
     const auditSlug = rel.split(path.sep)[1] ?? null;
@@ -231,7 +352,7 @@ export async function main() {
     process.exit(1);
   }
   console.log(
-    `\nAll ${files.length} scorecard(s) and ${wiringMapFiles.length} control-wiring-map(s) valid.`
+    `\nAll ${files.length} scorecard(s) (8/8 audit extension schemas + cross-field invariants) and ${wiringMapFiles.length} control-wiring-map(s) valid.`
   );
 }
 

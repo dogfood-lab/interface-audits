@@ -14,7 +14,7 @@ The rubric ([`RUBRIC.md`](RUBRIC.md)) is canonical. The skill ([`skill/SKILL.md`
 
 **Run:** [`evidence/pt0-vscode-actions/`](evidence/pt0-vscode-actions/) · `cd-20260602-vscode-actions-pt0` · target: `https://github.com/microsoft/vscode/actions` · Path 2 / WebFetch DOM-fallback. No qualified CVD simulator on this rig — all findings Inferred with `simulation_confirmation: "unqualified"`; per the rubric's Section 4 dichromacy-only POTENTIAL-FAIL rule, no finding promoted past Inferred.
 
-**Findings:** 10 (Critical 1 · High 4 · Medium 5 · Low 0) + 5 open questions. Sections: 0 pass, 5 warn, **1 fail** (`color_only_conveyance`).
+**Findings:** 10 (Critical 1 · High 4 · Medium 5 · Low 0) + 5 open questions. Sections: 0 pass, 6 warn, **1 fail** (`color_only_conveyance`).
 
 **Headline findings:**
 
@@ -55,13 +55,10 @@ Two-stage citation hardening per the research-grounded-advisor protocol (Step 4)
 - **Section 6 two-tier BLOCK rule.** A finding may be scored at its section severity (Inferred) on qualified-simulator evidence; it may only be marked BLOCK / Observed-blocking after confirmation by at least one CVD tester, because simulation is validated for screenshots, not real-user task performance.
 - **Finding format** reusing the shared `Load displaced to:` enum (no new values), with `visual decoding` as the primary displacement for color-dependence failures.
 - **Finding extension schema** (`schemas/finding.extensions.json`): additive `cvd_class_affected`, `contrast_pass_hue_fail`, and `simulation_confirmation` fields. The shared `load_displaced_to` enum is not extended.
-- **Research-grounding section** with 19 verified findings (Birch 2012; W3C SC 1.4.1 / 1.4.3; Angerbauer 2022; Crameri 2020; Nuñez 2018; Tseng 2023; Guha 2022; Wong 2011; Almustanyir 2025; Hofmann & Palczewski 2015; Sajek 2025; Lillo 2014; Machado 2009; DaltonLens 2023; Jamil 2024; G14/G111), each connected to the section, question, or severity rule it justifies.
+- **Research-grounding section** with 18 externally verified findings (Birch 2012; W3C SC 1.4.1 / 1.4.3; Angerbauer 2022; Crameri 2020; Nuñez 2018; Tseng 2023; Guha 2022; Wong 2011; Almustanyir 2025; Hofmann & Palczewski 2015; Lillo 2014; Machado 2009; DaltonLens 2021; Jamil & Denes 2024; G14/G111), each connected to the section, question, or severity rule it justifies.
 - **Standalone `skill/SKILL.md`** split from the rubric. Rubric is canonical; skill follows.
 - **PT0 calibration-target shortlist** in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md).
 
-### Not yet done (Draft → Pressure-tested)
+### Next (`Pressure-tested -> Frozen`)
 
-- No pressure test has run. The Contrast-Pass / Hue-Fail boundary rule, the chart-encoding section, and the methods gate are unexercised against a real target.
-- The five hard-failure patterns (`status_color_only`, `chart_unreadable_without_color`, `form_error_hue_only`, `mode_state_hue_only`, `contrast_pass_hue_fail`) are uncalibrated.
-- Sections 3 (Mode/state indication) and 5 (Configuration cost) rest on the normative WCAG 1.4.1 floor plus cross-referenced doctrine; they have fewer dedicated empirical findings than Sections 1 and 4. PT0 should probe whether they need their own calibrating evidence.
-- Entering **Pressure-tested** requires one PT in `evidence/<pt-id>/` with findings + scorecard + remediation, per [`../../shared/audit-lifecycle.md`](../../shared/audit-lifecycle.md).
+- **Live-simulator PT1.** Run a second pressure test using a qualified physiological CVD simulator (Machado 2009 / DaltonLens) on a live chart-rich dashboard to exercise `chart_unreadable_without_color`, `mode_state_hue_only`, and the Section 4 methods gate end-to-end without rubric edits, advancing `0.1.0` from `Pressure-tested` to `Frozen` per [`../../shared/audit-lifecycle.md`](../../shared/audit-lifecycle.md).

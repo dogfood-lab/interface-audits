@@ -14,13 +14,24 @@ The audit's law:
 
 > A surface is only accessible to a low-vision user if it remains readable, navigable, and orientable at the user's real magnification — not at 100% zoom on a designer's monitor. Any simplification that loses content, breaks reading flow, hides focus, or strips the user's place when text is enlarged has not "passed contrast." It has displaced the cost of seeing onto the user's eyes, working memory, and panning hand.
 
+## Sections
+
+| # | Key | What it checks |
+|---|---|---|
+| 0 | `zoom_and_reflow` | Content preservation, 2D-scroll avoidance, and sticky-chrome budget at 200% and 400% (320 CSS px) |
+| 1 | `contrast_under_density` | 7:1 dense body-text reserve, text over photos, and data marks on chart backgrounds |
+| 2 | `focus_visibility` | Focus ring survival at zoom, sticky occlusion, and `forced-colors` / Windows High Contrast Mode |
+| 3 | `spatial_orientation` | Point-of-regard preservation on reflow and label–control spatial locality under magnification |
+| 4 | `font_and_spacing` | Low-vision extensions beyond WCAG floors: computed `vw` behavior at zoom and sustained spacing |
+| 5 | `mode_switching` | Theme and `forced-colors: active` adaptation across custom interactive states |
+| 6 | `configuration_cost` | Effort required to reach zoom, theme, or display controls while already magnified |
+| 7 | `evidence` | Whether real magnification above 100% and realistic dense surfaces were exercised |
+
 ## State
 
-**Draft — rubric authored, not yet pressure-tested.** The eight sections are written and grounded in verified empirical findings, but no pressure test has been run against a real target yet. Per [`../../shared/audit-lifecycle.md`](../../shared/audit-lifecycle.md), a Draft audit is not an official audit and is not listed in the root README's "Current audits" table until it has at least one pressure test in `evidence/<pt-id>/`.
+**Pressure-tested v0.1.0.** One pressure test completed ([`evidence/pt0-mdn-aria/`](evidence/pt0-mdn-aria/), 2026-06-02) against MDN Web Docs ARIA reference; the rubric required zero edits. Revision candidates (`RC-LV-01`..`03`) are parked in [`CHANGELOG.md`](CHANGELOG.md) pending a live-zoom + `forced-colors` PT1 to freeze `v0.1.0`.
 
-The PT0 target shortlist — the candidate surfaces to calibrate this rubric against — is in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md).
-
-See [`CHANGELOG.md`](CHANGELOG.md) for version history and parked candidates.
+The pre-run PT0 target shortlist is preserved in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md). See [`CHANGELOG.md`](CHANGELOG.md) for version history and parked candidates.
 
 ## Files
 
@@ -28,9 +39,15 @@ See [`CHANGELOG.md`](CHANGELOG.md) for version history and parked candidates.
 |---|---|
 | [`RUBRIC.md`](RUBRIC.md) | Canonical audit doctrine — 8 sections, Low-Vision Access Law, severity preconditions, research grounding |
 | [`skill/SKILL.md`](skill/SKILL.md) | Executable skill that runs the audit |
-| [`schemas/finding.extensions.json`](schemas/finding.extensions.json) | Low-vision-specific extension to the base finding schema |
+| [`schemas/finding.extensions.json`](schemas/finding.extensions.json) | Low-vision-specific extension to the base finding schema (`lv_reflow_pattern`) |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history and parked candidates |
-| [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md) | Ranked PT0 target shortlist + exit criteria |
+| [`evidence/`](evidence/) | Completed pressure-test evidence (`pt0-mdn-aria/`) and pre-PT0 shortlist (`PT0-candidates.md`) |
+
+## Evidence
+
+| Run | Type | Target | Outcome |
+|---|---|---|---|
+| [`pt0-mdn-aria/`](evidence/pt0-mdn-aria/) | Pressure test (Path 2 CSS/DOM) | MDN ARIA docs (`developer.mozilla.org`) | 10 findings (2 Critical, 4 High, 4 Medium) + 5 open questions; 4/4 hard-failure patterns exercised; zero `forced-colors` queries across MDN Yari CSS; rubric unchanged |
 
 ## Research grounding
 
@@ -45,7 +62,7 @@ The boundary with the [Cognitive Load audit's Section 1](../cognitive-load/RUBRI
 3. **Focus vanishes under the theme low-vision users enable** — `box-shadow` focus rings invisible in Windows High Contrast Mode (Section 2 Focus visibility + Section 5 Mode switching).
 4. **The user loses their place when the page reflows** — point-of-regard loss, focus reset to top, severed label–input relationships under magnification (Section 3 Spatial orientation).
 
-These patterns are candidates to exercise at first pressure test. No pattern has been validated yet — this is a Draft.
+All four patterns were exercised (`4/4`) in PT0 ([`evidence/pt0-mdn-aria/`](evidence/pt0-mdn-aria/)).
 
 ## How to invoke
 

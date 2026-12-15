@@ -6,6 +6,18 @@ This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed — Pre-Existing 7-Audit Fleet Modernization & `8/8` Schema/Arithmetic Gate
+
+- **`8/8` extension schema + cross-field scorecard verification (`scripts/verify-schemas.mjs`):**
+  - Expanded AJV validation so **every** audit's `schemas/finding.extensions.json` (`CL`, `HW`, `LV`, `SR`, `CD`, `MA`, `AT`, `MO`) is enforced on every committed scorecard (widening `cognitive-load` `section_5_taxonomy` to accept `'n/a (<reason>)'` notes and `color-dependence` `contrast_pass_hue_fail` to `["boolean", "null"]` for non-color-pair process findings without mutating historical findings).
+  - Added automated cross-field checks across all 13 scorecards: unique `audit_prefix` headers across `audits/*/README.md`, `finding.id` prefix conformance, `finding.section` / `secondary_section` membership in `scorecard.sections`, and exact `summary.{critical,high,medium,low}_count` + `summary.sections_{passed,warned,failed}` parity.
+  - Corrected four hand-typed `summary` count typos in historical scorecards (`cognitive-load` `pt2-outlook-doc-fallback` `3H/3M`, `color-dependence` `pt0-vscode-actions` `6` warned sections, `low-vision` `pt0-mdn-aria` `4` Mediums, `screen-reader-task` `pt0-react-dev-learn` `6` Highs) and redacted four legacy machine-path strings in `original_rubric_note`.
+- **Synchronized all 7 pre-existing audits (`README.md`, `RUBRIC.md`, `skill/SKILL.md`, `CHANGELOG.md`):**
+  - Replaced leftover `Draft — not yet pressure-tested` body copy and footers across `low-vision`, `screen-reader-task`, `color-dependence`, `motor-access`, `ai-trust-surface`, and `motion-sensitivity` with their verified `Pressure-tested v0.1.0` PT0 records, added uniform `Sections` and `Evidence` tables across all 8 audits, and documented sibling boundaries with `handler-wiring` (`HW`).
+  - Fixed `SKILL.md` contract drift: `low-vision` section key (`font_spacing_extensions` → `font_and_spacing`), `motor-access` extension field reference (`motor_access` → `interaction_cost_class`), `screen-reader-task` relative links (`../../shared/*` → `../../../shared/*`), `audit_id` prefix alignment (`sr-`, `cd-`, `at-`), and `color-dependence/README.md` citation alignment (removing dropped `Sajek 2025` and correcting `DaltonLens 2021`).
+- **Security, Ship Gate & Handbook refresh (`SECURITY.md`, `SHIP_GATE.md`, `SCORECARD.md`, `site/`):**
+  - Replaced bouncing `noreply` vulnerability email with GitHub Private Vulnerability Reporting (`/security/advisories/new`), documented indirect prompt-injection & destructive-control sandbox boundaries plus `npm audit signatures` OIDC provenance verification, and updated `SHIP_GATE.md` / `SCORECARD.md` (`47/50`) for public npm OIDC publishing.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added — 8th Official Audit: Handler & Backend-Wiring Integrity (`HW`, Frozen `v0.1.0`)

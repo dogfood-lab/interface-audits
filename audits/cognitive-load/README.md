@@ -14,6 +14,19 @@ The audit's law:
 
 > A product may reduce visible complexity only when it preserves user control, source access, task progress, and feature discoverability. Any simplification that forces the user to search, trust, remember, verify under strain, or lose access to necessary functions is not load reduction. It is **load displacement**.
 
+## Sections
+
+| # | Key | What it checks |
+|---|---|---|
+| 0 | `text_load` | Plain language, short sentences, action-oriented labels, reading burden |
+| 1 | `measurable_defaults` | Typography, line spacing, contrast, and WCAG 2.2 baseline defaults |
+| 2 | `hidden_load` | Core capabilities buried in overflow menus, mystery icons, or recall traps |
+| 3 | `state_shift` | Reachability and stability of low-load / responsive modes under constraint |
+| 4 | `ai_compression_risk` | AI summaries and compression that strip provenance or force unverified trust |
+| 5 | `power_preservation` | Whether simplification compresses, delays, hides, or removes capability |
+| 6 | `configuration_cost` | Effort required to reach and govern adaptation or display controls |
+| 7 | `evidence` | Whether the audit tested a realistic dense state rather than marketing chrome |
+
 ## State
 
 **Frozen v0.2 + Dogfooded once.** Three pressure tests + one dogfood run completed. Rubric is stable; a v0.3 candidate (the Removed sub-distinction) is parked pending live-observed evidence.

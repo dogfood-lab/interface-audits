@@ -2,7 +2,7 @@
 
 All notable changes to the **Motor Access Audit** rubric and skill.
 
-This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Rubric versions are independent of the monorepo version. The current rubric is `0.1.0` and is in **Draft** state — authored, not yet pressure-tested.
+This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Rubric versions are independent of the monorepo version. The current rubric is **Pressure-tested** (`0.1.0` — PT0 completed 2026-06-02 with zero rubric changes).
 
 The rubric ([`RUBRIC.md`](RUBRIC.md)) is canonical. The skill ([`skill/SKILL.md`](skill/SKILL.md)) follows. Pressure-test evidence under `evidence/<run-id>/` is frozen against the rubric version it ran on and is not rewritten when the rubric advances.
 
@@ -47,11 +47,11 @@ The 4 cannot_confirm verdicts (Bi et al. 2013 *FFitts Law*, Kim et al. 2022 trem
 ### Known thin spots (for the first pressure test to calibrate)
 
 - **Sections 4 (Undo / Recovery) and 5 (Error Recovery)** are grounded in fewer independent findings than Sections 0–3, and they share two sources (Mott 2016 on touch miscalibration, Krishnavajjala 2024 on close icons / disappearing elements). PT0 should weight a target that exercises accidental activation and recovery so these two sections gain independent calibration. Until then, treat their severity defaults as provisional.
-- **No live-observed evidence exists yet.** Every pattern in the rubric is research-grounded but not yet validated against a real target. The five hard-failure patterns in the README are detection hypotheses until PT0.
+- **Live-session PT1 needed for `Pressure-tested -> Frozen`.** PT0 (`evidence/pt0-govuk-multi-step-form/`) calibrated the rubric via Path 2 DOM/CSS/JS inspection on a healthy target; a live Path 1 run on a service with active session timeouts and rendered bounding-box measurements will resolve the 4 PT0 open questions and freeze `0.1.0`.
 
 ### Pending — candidates parked for the first version cut
 
 - **Split `interaction_cost_class` exclusion into AT-population subtypes** (keyboard-only / single-pointer / switch / eye-gaze) once a pressure test shows the populations need different severity treatment. Parked until evidence justifies it — do not add speculatively.
 - **A `wcag_sc` field on findings** recording the specific success criterion (2.1.2, 2.5.7, 2.5.8, 2.2.1, etc.) for cross-referencing. Parked; the section already names the SC in prose.
 
-[Unreleased]: https://github.com/dogfood-lab/interface-audits/compare/HEAD...HEAD
+[Unreleased]: https://github.com/dogfood-lab/interface-audits/commits/main
