@@ -1,0 +1,956 @@
+{
+  "schema_version": "1.0.0",
+  "target_url": "http://127.0.0.1:5173/",
+  "captured_at": "2026-12-14T23:25:00Z",
+  "websketch_capture_fingerprint": "c58ef9da5c42c561",
+  "websketch_layout_fingerprint": "d154f76f726054e0",
+  "backend_index_summary": {
+    "indexing_mode": "full_repo_plus_live",
+    "http_routes": 4,
+    "server_actions": 0,
+    "rpc_ws_ipc_mcp_handlers": 3,
+    "client_call_sites": 31
+  },
+  "controls": [
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/b387a0e93a48_4_4",
+      "structural_anchor": {
+        "anchor_hash": "4cb18ff0158d935a",
+        "landmark_path": "PAGE/HEADER[cockpit_header]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.04,
+          0.04,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "tab",
+      "accessible_label": "Instr",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "set_mode_instrument",
+        "target": null,
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "cockpit.mode",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/be81a057c939_27_4",
+      "structural_anchor": {
+        "anchor_hash": "f824dcc579f4c54f",
+        "landmark_path": "PAGE/HEADER[cockpit_header]",
+        "role": "BUTTON",
+        "sibling_ordinal": 1,
+        "bbox_norm": [
+          0.27,
+          0.04,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "tab",
+      "accessible_label": "Vocal",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "set_mode_vocal",
+        "target": null,
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "cockpit.mode",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/dfe4ebad8dd3_50_4",
+      "structural_anchor": {
+        "anchor_hash": "ee58a962afd53116",
+        "landmark_path": "PAGE/HEADER[cockpit_header]",
+        "role": "BUTTON",
+        "sibling_ordinal": 2,
+        "bbox_norm": [
+          0.5,
+          0.04,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "tab",
+      "accessible_label": "Panel",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "enter_panel_mode_and_probe_ollama",
+        "target": "http://127.0.0.1:11434/api/tags",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "cockpit.mode",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "GET",
+          "target": "http://127.0.0.1:11434/api/tags",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/379b31216fa7_73_4",
+      "structural_anchor": {
+        "anchor_hash": "adcb7faf69dfcf1a",
+        "landmark_path": "PAGE/HEADER[cockpit_header]",
+        "role": "BUTTON",
+        "sibling_ordinal": 3,
+        "bbox_norm": [
+          0.73,
+          0.04,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "tab",
+      "accessible_label": "Review",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "enter_review_mode",
+        "target": null,
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "cockpit.mode",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/49904f85e3b1_4_10",
+      "structural_anchor": {
+        "anchor_hash": "5e89689e4f209cea",
+        "landmark_path": "PAGE/HEADER[cockpit_header]",
+        "role": "INPUT",
+        "sibling_ordinal": 4,
+        "bbox_norm": [
+          0.04,
+          0.1,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "INPUT",
+      "dom_subrole": "select",
+      "accessible_label": "Voice (Instrument)",
+      "style_intent": "neutral",
+      "handler_signal": {
+        "event": "change",
+        "intent": "select_instrument_voice",
+        "target": "localStorage:ai-jam-cockpit:state",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "synth.voice",
+          "access": "readwrite",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "local_storage",
+          "method": "SET",
+          "target": "ai-jam-cockpit:state",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/a4140159839c_27_10",
+      "structural_anchor": {
+        "anchor_hash": "4113c3c9be5663b7",
+        "landmark_path": "PAGE/HEADER[cockpit_header]",
+        "role": "INPUT",
+        "sibling_ordinal": 5,
+        "bbox_norm": [
+          0.27,
+          0.1,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "INPUT",
+      "dom_subrole": "select",
+      "accessible_label": "Tuning",
+      "style_intent": "neutral",
+      "handler_signal": {
+        "event": "change",
+        "intent": "select_tuning_system",
+        "target": "localStorage:ai-jam-cockpit:state",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "synth.tuning",
+          "access": "readwrite",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "local_storage",
+          "method": "SET",
+          "target": "ai-jam-cockpit:state",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/75d66ad731bf_50_10",
+      "structural_anchor": {
+        "anchor_hash": "3c59b5dcaadd05c6",
+        "landmark_path": "PAGE/SECTION[transport]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.5,
+          0.1,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Record arm — mode: overdub",
+      "style_intent": "destructive",
+      "handler_signal": {
+        "event": "click",
+        "intent": "toggle_record_arm",
+        "target": null,
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "capture.recordPhase",
+          "access": "readwrite",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/dc4707fb961f_73_10",
+      "structural_anchor": {
+        "anchor_hash": "ef233539b5e7dfee",
+        "landmark_path": "PAGE/SECTION[transport]",
+        "role": "BUTTON",
+        "sibling_ordinal": 1,
+        "bbox_norm": [
+          0.73,
+          0.1,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Play (Space)",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "unlock_audio_and_toggle_play",
+        "target": "/samples/salamander/manifest.json",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "transport.playing",
+          "access": "readwrite",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "GET",
+          "target": "/samples/salamander/manifest.json",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/ae5cd4156665_4_16",
+      "structural_anchor": {
+        "anchor_hash": "b39c023b5dff41c9",
+        "landmark_path": "PAGE/SECTION[transport]",
+        "role": "BUTTON",
+        "sibling_ordinal": 2,
+        "bbox_norm": [
+          0.04,
+          0.16,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Stop",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "stop_transport",
+        "target": null,
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "transport.playing",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/5d18c5331944_27_16",
+      "structural_anchor": {
+        "anchor_hash": "355134262a8f7d48",
+        "landmark_path": "PAGE/SECTION[transport]",
+        "role": "BUTTON",
+        "sibling_ordinal": 3,
+        "bbox_norm": [
+          0.27,
+          0.16,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Undo (Ctrl+Z)",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "undo_command",
+        "target": "localStorage:ai-jam-cockpit:state",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "undo.stack",
+          "access": "readwrite",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "local_storage",
+          "method": "SET",
+          "target": "ai-jam-cockpit:state",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/30fc9c16268d_50_16",
+      "structural_anchor": {
+        "anchor_hash": "0948d295cae31694",
+        "landmark_path": "PAGE/SECTION[controls]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.5,
+          0.16,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Clear",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "clear_score_undoable",
+        "target": "localStorage:ai-jam-cockpit:state",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "score.notes",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "local_storage",
+          "method": "SET",
+          "target": "ai-jam-cockpit:state",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/0614abd3c5ba_73_16",
+      "structural_anchor": {
+        "anchor_hash": "afea466cab01c9ac",
+        "landmark_path": "PAGE/SECTION[controls]",
+        "role": "BUTTON",
+        "sibling_ordinal": 1,
+        "bbox_norm": [
+          0.73,
+          0.16,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Reset / New",
+      "style_intent": "destructive",
+      "handler_signal": {
+        "event": "click",
+        "intent": "reset_session_and_clear_storage",
+        "target": "localStorage:ai-jam-cockpit:state",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "score.notes",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "local_storage",
+          "method": "DELETE",
+          "target": "ai-jam-cockpit:state",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "destructive",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/88c735eb6754_4_22",
+      "structural_anchor": {
+        "anchor_hash": "c133ee29050d2c3c",
+        "landmark_path": "PAGE/SECTION[controls]",
+        "role": "BUTTON",
+        "sibling_ordinal": 2,
+        "bbox_norm": [
+          0.04,
+          0.22,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Panic",
+      "style_intent": "destructive",
+      "handler_signal": {
+        "event": "click",
+        "intent": "all_notes_off_panic",
+        "target": null,
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "synth.activeVoices",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/2e46407e02df_27_22",
+      "structural_anchor": {
+        "anchor_hash": "852a332a8917bca9",
+        "landmark_path": "PAGE/SECTION[controls]",
+        "role": "BUTTON",
+        "sibling_ordinal": 3,
+        "bbox_norm": [
+          0.27,
+          0.22,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Export",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "export_score_json",
+        "target": "#score-json",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "score.notes",
+          "access": "read",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/d282477cdbd8_50_22",
+      "structural_anchor": {
+        "anchor_hash": "062453cecdba1990",
+        "landmark_path": "PAGE/SECTION[controls]",
+        "role": "BUTTON",
+        "sibling_ordinal": 4,
+        "bbox_norm": [
+          0.5,
+          0.22,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Import",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "import_score_json",
+        "target": "localStorage:ai-jam-cockpit:state",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "score.notes",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "local_storage",
+          "method": "SET",
+          "target": "ai-jam-cockpit:state",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/806ade392969_73_22",
+      "structural_anchor": {
+        "anchor_hash": "b59c3d4478592ca4",
+        "landmark_path": "PAGE/SECTION[tuning_audit]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.73,
+          0.22,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Import JSON (Tuning)",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "import_tuning_json",
+        "target": "localStorage:ai-jam-cockpit:state",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "synth.customCents",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "local_storage",
+          "method": "SET",
+          "target": "ai-jam-cockpit:state",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/69ecda2b0cf4_4_28",
+      "structural_anchor": {
+        "anchor_hash": "29864654fe3660d4",
+        "landmark_path": "PAGE/HEADER[cockpit_header]",
+        "role": "LINK",
+        "sibling_ordinal": 6,
+        "bbox_norm": [
+          0.04,
+          0.28,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "LINK",
+      "dom_subrole": "link",
+      "accessible_label": "Salamander (freepats.zenvoid.org)",
+      "style_intent": "link",
+      "handler_signal": {
+        "event": "click",
+        "intent": "external_attribution_link",
+        "target": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html",
+        "extraction_tier": "dom_attribute"
+      },
+      "state_signals": [],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "exempt_external_nav",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "skip_external_origin"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/be10063d47f3_4_55",
+      "structural_anchor": {
+        "anchor_hash": "941e59a3e6d12526",
+        "landmark_path": "PAGE/SECTION[panel_view]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.04,
+          0.55,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Start run",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "start_human_ab_panel_run",
+        "target": "http://127.0.0.1:11434/api/chat",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "panel.run",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/dfe4ebad8dd3_50_4",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "POST",
+          "target": "http://127.0.0.1:11434/api/chat",
+          "idempotent": false
+        },
+        {
+          "transport": "local_storage",
+          "method": "SET",
+          "target": "ai-jam-panel:runs",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/9f5518a7833a_27_55",
+      "structural_anchor": {
+        "anchor_hash": "74445afaf063de53",
+        "landmark_path": "PAGE/SECTION[panel_view]",
+        "role": "BUTTON",
+        "sibling_ordinal": 1,
+        "bbox_norm": [
+          0.27,
+          0.55,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "A fits better",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "cast_panel_ab_vote",
+        "target": "localStorage:ai-jam-panel:runs",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "panel.run.votes",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/dfe4ebad8dd3_50_4",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "local_storage",
+          "method": "SET",
+          "target": "ai-jam-panel:runs",
+          "idempotent": false
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/dfd808ce5670_50_55",
+      "structural_anchor": {
+        "anchor_hash": "aeed74b647ebbe52",
+        "landmark_path": "PAGE/SECTION[panel_view]",
+        "role": "BUTTON",
+        "sibling_ordinal": 2,
+        "bbox_norm": [
+          0.5,
+          0.55,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Start local-model run",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "start_llm_judge_panel_run",
+        "target": "http://127.0.0.1:11434/api/chat",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "panel.llmRun",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/dfe4ebad8dd3_50_4",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "POST",
+          "target": "http://127.0.0.1:11434/api/chat",
+          "idempotent": false
+        },
+        {
+          "transport": "local_storage",
+          "method": "SET",
+          "target": "ai-jam-panel:runs",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/7c04c19c1cc2_73_55",
+      "structural_anchor": {
+        "anchor_hash": "20aefc7bac8c3f4e",
+        "landmark_path": "PAGE/SECTION[panel_llm_view]",
+        "role": "BUTTON",
+        "sibling_ordinal": 3,
+        "bbox_norm": [
+          0.73,
+          0.55,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Hear a voicing ([data-drill])",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "play_drill_down_voicing",
+        "target": "http://127.0.0.1:11434/api/chat",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "panel.drillAudio",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/dfd808ce5670_50_55",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "POST",
+          "target": "http://127.0.0.1:11434/api/chat",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "read_only",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/cffdc3283f37_4_61",
+      "structural_anchor": {
+        "anchor_hash": "c6c3a8d4f115fffa",
+        "landmark_path": "PAGE/SECTION[review_view]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.04,
+          0.61,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Mark (M)",
+      "style_intent": "destructive",
+      "handler_signal": {
+        "event": "click",
+        "intent": "record_listening_review_mark",
+        "target": "localStorage:ai-jam-review:v1",
+        "extraction_tier": "cdp_listener"
+      },
+      "state_signals": [
+        {
+          "key": "review.store.marks",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/379b31216fa7_73_4",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "local_storage",
+          "method": "SET",
+          "target": "ai-jam-review:v1",
+          "idempotent": false
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    }
+  ]
+}

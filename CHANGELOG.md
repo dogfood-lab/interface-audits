@@ -6,6 +6,24 @@ This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
+### Added — 8th Official Audit: Handler & Backend-Wiring Integrity (`HW`, Frozen `v0.1.0`)
+
+- **`audits/handler-wiring/`** (`HW`, [issue #22](https://github.com/dogfood-lab/interface-audits/issues/22)) — catches **causal execution and transactional state-truth displacement**: interactive controls that pass DOM/WCAG scanners at rest yet drop user intent (`dead_control`), hit unimplemented routes (`unmapped_or_orphan_endpoint`), drift from backend payload/response schemas (`payload_contract_drift`), swallow `4xx`/`5xx`/storage/RPC errors (`swallowed_backend_error`), render false success confirmations (`false_optimistic_confirmation`), hang in unrecoverable spinners (`stuck_pending_spinner`), or fire duplicate non-idempotent writes (`unguarded_double_submit`).
+  - **8 sections (`S1`–`S8`) & 12 protocol/empirical anchors (`[F1]`–`[F12]`):** Powered by `@mcptoolshop/websketch-ir@^2.3.2` content-addressed `WebSketchCapture` trees, text-invariant `structural_anchor` hashes, 4-tier `HandlerSignal` extraction, `diff(before, after)` dynamic modal/tab discovery, and 3-tier sandboxed Pass-B fault injection.
+  - **Schemas & reference calibration verifier:** Added `audits/handler-wiring/schemas/control-wiring-map.schema.json`, `audits/handler-wiring/schemas/finding.extensions.json` (`failure_class`, `control_ref`, `receipts`, `$defs.CoverageLedger`), `scripts/verify-handler-wiring.mjs`, and `tests/handler-wiring.test.mjs` — spinning up a live 10-control `node:http` reference calibration server (`10/10` control coverage, `7/7` failure classes caught, `0/3` false positives) and cross-verifying committed evidence bundles.
+  - **Zero-spend Colab T4 shard planner (`scripts/colab-audit-shards.mjs`):** Integrated `@mcptoolshop/colab-compute@^0.2.0` (`npm run colab:plan`) to bin-pack multi-route `control-wiring-map.json` portfolios across balanced `T4` shards offline at `$0.00`, refusing paid execution unless `--execute` and an explicit `--max-cu <cap>` budget guard are supplied.
+
+### Pressure-tested & Frozen — PT0 + PT1 (`zero` rubric changes → `Frozen v0.1.0`)
+
+| Run | Target | Coverage | Findings | Overall |
+|---|---|---|---|---|
+| `pt0-ai-jam-cockpit` | `@mcptoolshop/ai-jam-sessions@2.12.0` Browser Cockpit (`apps/cockpit`, `e4bf027f`) | `21/21` in-scope (`100.0%`, +1 exempt external) | 5 Observed (`3H / 2M`) + 1 OQ + 5 positive obs | **fail** |
+| `pt1-charter-worlds-studio` | `charter-worlds@1.0.0-rc.1` React 19 Studio + Node HTTP/WS Server (`63b2564`) | `21/21` in-scope (`100.0%`) | 6 Observed (`4H / 2M`) + 0 OQ + 5 positive obs | **fail** |
+
+PT1 exercised a distinct full-stack React Fiber + REST/CSRF + WebSocket + `PaidSpendModal` architecture with **zero rubric modifications**, advancing `audits/handler-wiring/` directly from `Draft` → `Pressure-tested` → **`Frozen v0.1.0`** per [`shared/audit-lifecycle.md`](shared/audit-lifecycle.md).
+
 ## [0.3.1] - 2026-12-08
 
 ### Security & Verification
@@ -99,7 +117,8 @@ Authored by a parallel study swarm (16 research agents → 4 same-stage verifier
 - Documented threat surface in [`SECURITY.md`](SECURITY.md): skills perform network egress only to the user-supplied target URL; evidence files are local-only; no telemetry; no secret handling.
 - Per-audit `private_content_captured: false` field on the scorecard schema documents whether a run captured sensitive content before commit.
 
-[Unreleased]: https://github.com/dogfood-lab/interface-audits/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/dogfood-lab/interface-audits/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/dogfood-lab/interface-audits/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/dogfood-lab/interface-audits/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/dogfood-lab/interface-audits/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dogfood-lab/interface-audits/compare/v0.1.0...v0.2.0

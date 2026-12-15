@@ -14,11 +14,12 @@ Each audit ships four things — Rubric, Skill, Schema, Evidence — and advance
 
 ---
 
-## Current state (v0.3.0)
+## Current state (v0.4.0)
 
 | Audit | State | Catches | Calibration evidence |
 |---|---|---|---|
 | cognitive-load | Frozen v0.2 + Dogfooded once | Load displacement, hidden complexity, AI trust burden, state-shift failure | PT0, PT1, PT2-doc-fallback, Dogfood-1 |
+| handler-wiring | Frozen v0.1.0 (PT0 + PT1, 2026-12-14) | Dead controls, orphan endpoints, payload drift, swallowed backend errors, false optimistic confirmations, stuck spinners, unguarded double-submits (`@mcptoolshop/websketch-ir`) | 10-control live `node:http` reference calibration (`7/7` caught, `0/3` FPs) + PT0 (`ai-jam-sessions` Cockpit, 5 findings) + PT1 (`charter-worlds` Studio, 6 findings, 0 rubric changes) |
 | low-vision | Pressure-tested v0.1.0 (PT0 on MDN ARIA, 2026-06-02) | Visual access under real density (zoom/reflow, contrast on photos & charts, focus under custom themes, spatial orientation, magnifier behavior) | PT0 — 10 findings (2C/4H), exercised 4/4 hard-failure patterns; rubric unchanged |
 | screen-reader-task | Pressure-tested v0.1.0 (PT0 on react.dev/learn, 2026-06-02) | Task continuity and completion through a screen reader — not just ARIA validity | PT0 — 13 findings (2C/5H), exercised 3/4 hard-failure patterns; rubric unchanged |
 | color-dependence | Pressure-tested v0.1.0 (PT0 on microsoft/vscode GitHub Actions, 2026-06-02) | Meaning conveyed by color alone, including the contrast-pass / hue-fail boundary scanners cannot see | PT0 — 10 findings (1C/4H), exercised 3/5 hard-failure patterns; direct CP-HF evidence from Primer's own token source; rubric unchanged |
@@ -164,4 +165,4 @@ A pressure test that revises the rubric earns a new minor version. A dogfood run
 
 ---
 
-*Last updated: 2026-06-14. v0.3.0 ship state (added ai-trust-surface + motion-sensitivity, both Pressure-tested).*
+*Last updated: 2026-12-14. v0.4.0 ship state (8 official audits: cognitive-load and handler-wiring Frozen; low-vision, screen-reader-task, color-dependence, motor-access, ai-trust-surface, and motion-sensitivity Pressure-tested).*

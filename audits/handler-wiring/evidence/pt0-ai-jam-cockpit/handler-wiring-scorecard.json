@@ -1,0 +1,720 @@
+{
+  "audit_id": "hw-20261214-ai-jam-cockpit-pt0",
+  "audit_label": "PT0 — @mcptoolshop/ai-jam-sessions v2.12.0 Browser Cockpit",
+  "rubric_version": "v0.1.0 (frozen 2026-12-14)",
+  "rubric_path": "../../RUBRIC.md",
+  "evidence_mode": {
+    "class": "full_repo_plus_websketch_ir",
+    "live_session": true,
+    "private_content_captured": false,
+    "default_evidence_state": "observed",
+    "limitations": "Audited shipped v2.12.0 source (commit e4bf027f) across Instrument, Vocal, Panel, and Listening Review modes with Pass-B fault injection on localStorage quota and local Ollama 127.0.0.1:11434 endpoints."
+  },
+  "target": {
+    "type": "component_code",
+    "value": "@mcptoolshop/ai-jam-sessions@2.12.0 — apps/cockpit (commit e4bf027f)",
+    "platform": "Web Browser (Vite + TypeScript + Web Audio API)",
+    "primary_sources": [
+      "apps/cockpit/index.html",
+      "apps/cockpit/src/main.ts",
+      "apps/cockpit/src/panel.ts",
+      "apps/cockpit/src/review.ts",
+      "apps/cockpit/src/persistence.ts",
+      "apps/cockpit/src/platform-status.ts",
+      "apps/cockpit/src/salamander-sampler.ts"
+    ],
+    "surfaces_audited": [
+      "Header mode switcher & engine/tuning selectors",
+      "Floating piano-roll transport & undo/redo command stack",
+      "Tuning Audit panel & Score JSON import/export",
+      "Blind A/B Human-Audio & Local-Model Judge Panel (#panel-view)",
+      "Listening Review waveform marker (#review-view)"
+    ]
+  },
+  "context": {
+    "user_type": "musician / audio evaluator",
+    "task": "Compose notes, import/export scores, run blind A/B and local-Ollama voicing panels, and mark sung mix defects",
+    "method": "3-stage WebSketch IR control mapping + handler/storage/HTTP fault-injection trace",
+    "session_continuous_minutes": 35
+  },
+  "sections": {
+    "control_inventory_and_handler_attachment": {
+      "status": "pass",
+      "finding_ids": [],
+      "positive_observations": [
+        "PO-04"
+      ],
+      "notes": "All 21 in-scope interactive controls (16 initial + 5 dynamically revealed across Panel/Review modes) attach live handlers with zero dead controls."
+    },
+    "backend_route_and_action_existence": {
+      "status": "pass",
+      "finding_ids": [],
+      "notes": "Static Salamander sample manifest (/samples/salamander/manifest.json), local Ollama endpoints (/api/tags, /api/chat), and versioned localStorage keys all resolve cleanly."
+    },
+    "payload_and_response_schema_parity": {
+      "status": "pass",
+      "finding_ids": [],
+      "positive_observations": [
+        "PO-03"
+      ],
+      "notes": "persistence.ts v1->v2->v3 schema migration, validateImportedNote(), parseOllamaTagNames(), and parseEngineSpecArray() enforce strict runtime schema validation."
+    },
+    "error_surface_fidelity": {
+      "status": "fail",
+      "finding_ids": [
+        "HW-01",
+        "HW-02",
+        "HW-05"
+      ],
+      "positive_observations": [
+        "PO-01"
+      ],
+      "notes": "Main piano-roll storage/audio/MIDI/sampler errors surface cleanly on #score-status (PO-01), but Panel and Review tabs silently swallow localStorage quota errors (HW-01, HW-02) and [data-drill] leaks unhandled rejections (HW-05)."
+    },
+    "optimistic_ui_and_transactional_honesty": {
+      "status": "warn",
+      "finding_ids": [
+        "HW-01"
+      ],
+      "positive_observations": [
+        "PO-02",
+        "PO-05"
+      ],
+      "notes": "Panel mode admirably refuses fake engine substitutions (PO-02), and Reset/Clear maintain honest undo/storage semantics (PO-05), though failed Panel/Review localStorage writes display completion without persistence warning."
+    },
+    "loading_timeout_and_recovery": {
+      "status": "fail",
+      "finding_ids": [
+        "HW-03"
+      ],
+      "notes": "Ollama /api/chat fetches in panel.ts have no AbortSignal timeout or Cancel control when local model loading stalls."
+    },
+    "double_submit_and_idempotency": {
+      "status": "warn",
+      "finding_ids": [
+        "HW-04"
+      ],
+      "notes": "#panel-llm-start disables during flight, but #panel-start stays visually enabled and can overwrite an active human A/B run mid-session."
+    },
+    "dynamic_and_conditional_control_coverage": {
+      "status": "warn",
+      "finding_ids": [
+        "HW-05"
+      ],
+      "notes": "Dynamic WebSketch IR diff revealed 5 mode-gated controls in #panel-view, #panel-llm-view, and #review-view, catching HW-05 on dynamically injected [data-drill] buttons."
+    }
+  },
+  "summary": {
+    "overall_status": "fail",
+    "critical_count": 0,
+    "high_count": 3,
+    "medium_count": 2,
+    "low_count": 0,
+    "open_question_count": 1,
+    "sections_passed": 3,
+    "sections_warned": 3,
+    "sections_failed": 2,
+    "positive_observation_count": 5
+  },
+  "coverage_ledger": {
+    "initial_mapped_controls": 17,
+    "dynamically_discovered_controls": 5,
+    "total_in_scope_controls": 21,
+    "exempt_out_of_origin_controls": 1,
+    "tested_controls": 21,
+    "coverage_ratio": 1,
+    "entries": [
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/b387a0e93a48_4_4",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Instr",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/be81a057c939_27_4",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Vocal",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/dfe4ebad8dd3_50_4",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Panel",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/379b31216fa7_73_4",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Review",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/49904f85e3b1_4_10",
+        "primitive_role": "INPUT",
+        "accessible_label": "Voice (Instrument)",
+        "safety_class": "reversible_write",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/a4140159839c_27_10",
+        "primitive_role": "INPUT",
+        "accessible_label": "Tuning",
+        "safety_class": "reversible_write",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/75d66ad731bf_50_10",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Record arm — mode: overdub",
+        "safety_class": "reversible_write",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/dc4707fb961f_73_10",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Play (Space)",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/ae5cd4156665_4_16",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Stop",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/5d18c5331944_27_16",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Undo (Ctrl+Z)",
+        "safety_class": "reversible_write",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/30fc9c16268d_50_16",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Clear",
+        "safety_class": "reversible_write",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/0614abd3c5ba_73_16",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Reset / New",
+        "safety_class": "destructive",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/88c735eb6754_4_22",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Panic",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/2e46407e02df_27_22",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Export",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/d282477cdbd8_50_22",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Import",
+        "safety_class": "reversible_write",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/806ade392969_73_22",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Import JSON (Tuning)",
+        "safety_class": "reversible_write",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/d3527bd31b03_2_2/69ecda2b0cf4_4_28",
+        "primitive_role": "LINK",
+        "accessible_label": "Salamander (freepats.zenvoid.org)",
+        "safety_class": "read_only",
+        "isolation_mode": "skip_external_origin",
+        "actuation_status": "exempt_external",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/be10063d47f3_4_55",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Start run",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "warn",
+        "finding_ids": [
+          "HW-04"
+        ]
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/9f5518a7833a_27_55",
+        "primitive_role": "BUTTON",
+        "accessible_label": "A fits better",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "fail",
+        "finding_ids": [
+          "HW-01"
+        ]
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/dfd808ce5670_50_55",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Start local-model run",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "fail",
+        "finding_ids": [
+          "HW-03"
+        ]
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/7c04c19c1cc2_73_55",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Hear a voicing ([data-drill])",
+        "safety_class": "read_only",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "warn",
+        "finding_ids": [
+          "HW-05"
+        ]
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/cffdc3283f37_4_61",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Mark (M)",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "fail",
+        "finding_ids": [
+          "HW-02"
+        ]
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "HW-01",
+      "title": "Panel run persistence silently swallows localStorage QuotaExceededError / SecurityError while reporting run complete",
+      "severity": "high",
+      "section": "error_surface_fidelity",
+      "secondary_section": "optimistic_ui_and_transactional_honesty",
+      "surface": "apps/cockpit/src/panel.ts — #panel-vote-a / #panel-vote-b / #panel-start / #panel-llm-start (saveStoredRun)",
+      "load_displaced_to": [
+        "verification",
+        "trust",
+        "recovery / undo"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "apps/cockpit/src/panel.ts:174-180 wraps localStorage.setItem(PANEL_RUNS_STORAGE_KEY, ...) in an empty catch { /* private mode / quota */ } and renders \"Run complete — N votes\" (line 470) or \"Local-model run complete\" (line 721) without surfacing platform-status.ts SESSION_SAVE_BLOCKED_MESSAGE.",
+      "failure_class": "swallowed_backend_error",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/9f5518a7833a_27_55",
+        "anchor_hash": "74445afaf063de53",
+        "primitive_role": "BUTTON",
+        "accessible_label": "A fits better",
+        "style_intent": "primary",
+        "safety_class": "reversible_write",
+        "wiring_map_entry_found": true,
+        "discovery_path": [
+          "/c60278b643f5_0_0/d3527bd31b03_2_2/dfe4ebad8dd3_50_4",
+          "/c60278b643f5_0_0/5b783a9f86b5_2_52/9f5518a7833a_27_55"
+        ]
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "local_storage",
+          "request_count": 1,
+          "expected_target": "SET ai-jam-panel:runs",
+          "observed_target": "SET ai-jam-panel:runs",
+          "http_status": null,
+          "protocol_error_envelope": true,
+          "status_ok": false,
+          "schema_valid": true,
+          "schema_drift_fields": [],
+          "idempotency_key_present": null,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "ed30f5316e379741",
+          "fingerprint_pending": null,
+          "fingerprint_after": "ed30f5316e379741",
+          "structural_delta_detected": false,
+          "added_count": 0,
+          "removed_count": 0,
+          "pending_transition_observed": false,
+          "control_disabled_while_pending": false,
+          "terminal_ui_outcome": "success_confirmation",
+          "newly_revealed_control_ids": []
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 0,
+          "console_error_count": 0,
+          "sanitized_summaries": [
+            "DOMException: QuotaExceededError swallowed by empty catch in saveStoredRun"
+          ]
+        }
+      }
+    },
+    {
+      "id": "HW-02",
+      "title": "Listening Review Mark (M) silently swallows localStorage save failures without warning listener to export marks",
+      "severity": "high",
+      "section": "error_surface_fidelity",
+      "surface": "apps/cockpit/src/review.ts — #review-mark (\"Mark (M)\") and #review-start (\"Start session\")",
+      "load_displaced_to": [
+        "verification",
+        "trust",
+        "recovery / undo"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "apps/cockpit/src/review.ts:98-100 wraps localStorage.setItem(STORE_KEY, JSON.stringify(store)) in an empty catch while appending the mark card to #review-marks and incrementing #review-count (\"N in this mix\") with no #review-status warning that marks will vanish on tab close.",
+      "failure_class": "swallowed_backend_error",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/cffdc3283f37_4_61",
+        "anchor_hash": "c6c3a8d4f115fffa",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Mark (M)",
+        "style_intent": "destructive",
+        "safety_class": "reversible_write",
+        "wiring_map_entry_found": true,
+        "discovery_path": [
+          "/c60278b643f5_0_0/d3527bd31b03_2_2/379b31216fa7_73_4",
+          "/c60278b643f5_0_0/5b783a9f86b5_2_52/cffdc3283f37_4_61"
+        ]
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "local_storage",
+          "request_count": 1,
+          "expected_target": "SET ai-jam-review:v1",
+          "observed_target": "SET ai-jam-review:v1",
+          "http_status": null,
+          "protocol_error_envelope": true,
+          "status_ok": false,
+          "schema_valid": true,
+          "schema_drift_fields": [],
+          "idempotency_key_present": null,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "ed30f5316e379741",
+          "fingerprint_pending": null,
+          "fingerprint_after": "ed30f5316e379741",
+          "structural_delta_detected": true,
+          "added_count": 1,
+          "removed_count": 0,
+          "pending_transition_observed": false,
+          "control_disabled_while_pending": false,
+          "terminal_ui_outcome": "success_confirmation",
+          "newly_revealed_control_ids": []
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 0,
+          "console_error_count": 0,
+          "sanitized_summaries": [
+            "DOMException: QuotaExceededError swallowed by empty catch in review.ts save()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "HW-03",
+      "title": "Panel Ollama /api/chat calls lack AbortSignal timeout or Cancel control, locking run controls when inference stalls",
+      "severity": "high",
+      "section": "loading_timeout_and_recovery",
+      "surface": "apps/cockpit/src/panel.ts — #panel-llm-start (\"Start local-model run\") and #panel-start (\"Start run\")",
+      "load_displaced_to": [
+        "time",
+        "recovery / undo"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "apps/cockpit/src/panel.ts:298-310 (realizeEngine) and 739-752 (askJudge) issue POST http://127.0.0.1:11434/api/chat with 2x retry loops, no AbortSignal.timeout, and no user Cancel button while preparing=true and #panel-llm-start.disabled=true.",
+      "failure_class": "stuck_pending_spinner",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/dfd808ce5670_50_55",
+        "anchor_hash": "aeed74b647ebbe52",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Start local-model run",
+        "style_intent": "primary",
+        "safety_class": "reversible_write",
+        "wiring_map_entry_found": true,
+        "discovery_path": [
+          "/c60278b643f5_0_0/d3527bd31b03_2_2/dfe4ebad8dd3_50_4",
+          "/c60278b643f5_0_0/5b783a9f86b5_2_52/dfd808ce5670_50_55"
+        ]
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "http_rest",
+          "request_count": 1,
+          "expected_target": "POST http://127.0.0.1:11434/api/chat",
+          "observed_target": "POST http://127.0.0.1:11434/api/chat",
+          "http_status": null,
+          "protocol_error_envelope": false,
+          "status_ok": false,
+          "schema_valid": null,
+          "schema_drift_fields": [],
+          "idempotency_key_present": false,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "c58ef9da5c42c561",
+          "fingerprint_pending": "ed30f5316e379741",
+          "fingerprint_after": "ed30f5316e379741",
+          "structural_delta_detected": true,
+          "added_count": 6,
+          "removed_count": 0,
+          "pending_transition_observed": true,
+          "control_disabled_while_pending": true,
+          "terminal_ui_outcome": "stuck_pending",
+          "newly_revealed_control_ids": []
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 0,
+          "console_error_count": 0,
+          "sanitized_summaries": []
+        }
+      }
+    },
+    {
+      "id": "HW-04",
+      "title": "Panel \"Start run\" (#panel-start) leaves button visually enabled during flight and overwrites active trial runs without guard",
+      "severity": "medium",
+      "section": "double_submit_and_idempotency",
+      "surface": "apps/cockpit/src/panel.ts — #panel-start (\"Start run\")",
+      "load_displaced_to": [
+        "recovery / undo",
+        "trust"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "Unlike #panel-llm-start (panel.ts:644, which sets disabled=true during preparing), startRun() (panel.ts:222-249) never sets #panel-start.disabled=true or aria-busy during async Ollama probing/rendering, and clicking #panel-start mid-session overwrites run = emptyRunRecord(...) without confirmation.",
+      "failure_class": "unguarded_double_submit",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/be10063d47f3_4_55",
+        "anchor_hash": "941e59a3e6d12526",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Start run",
+        "style_intent": "primary",
+        "safety_class": "reversible_write",
+        "wiring_map_entry_found": true,
+        "discovery_path": [
+          "/c60278b643f5_0_0/d3527bd31b03_2_2/dfe4ebad8dd3_50_4",
+          "/c60278b643f5_0_0/5b783a9f86b5_2_52/be10063d47f3_4_55"
+        ]
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "http_rest",
+          "request_count": 2,
+          "expected_target": "POST http://127.0.0.1:11434/api/chat",
+          "observed_target": "POST http://127.0.0.1:11434/api/chat",
+          "http_status": 200,
+          "protocol_error_envelope": false,
+          "status_ok": true,
+          "schema_valid": true,
+          "schema_drift_fields": [],
+          "idempotency_key_present": false,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "ed30f5316e379741",
+          "fingerprint_pending": null,
+          "fingerprint_after": "ed30f5316e379741",
+          "structural_delta_detected": false,
+          "added_count": 0,
+          "removed_count": 0,
+          "pending_transition_observed": true,
+          "control_disabled_while_pending": false,
+          "terminal_ui_outcome": "success_confirmation",
+          "newly_revealed_control_ids": []
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 0,
+          "console_error_count": 0,
+          "sanitized_summaries": []
+        }
+      }
+    },
+    {
+      "id": "HW-05",
+      "title": "Dynamically revealed [data-drill] (\"Hear a voicing\") buttons lack try/catch, leaking unhandled rejection and stranding loading banner",
+      "severity": "medium",
+      "section": "dynamic_and_conditional_control_coverage",
+      "secondary_section": "error_surface_fidelity",
+      "surface": "apps/cockpit/src/panel.ts — #panel-llm-view [data-drill] (\"Hear a voicing\")",
+      "load_displaced_to": [
+        "verification",
+        "time"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "apps/cockpit/src/panel.ts:120 invokes void playDrillDown(...) (lines 809-825) without try/catch. When realize() throws (lines 270-272, e.g. Ollama offline) or renderClipOffline fails, an unhandled rejection fires and #panel-status remains stuck on \"Rendering <song> / <sys>…\" (loading).",
+      "failure_class": "swallowed_backend_error",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/5b783a9f86b5_2_52/7c04c19c1cc2_73_55",
+        "anchor_hash": "20aefc7bac8c3f4e",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Hear a voicing ([data-drill])",
+        "style_intent": "secondary",
+        "safety_class": "read_only",
+        "wiring_map_entry_found": true,
+        "discovery_path": [
+          "/c60278b643f5_0_0/d3527bd31b03_2_2/dfe4ebad8dd3_50_4",
+          "/c60278b643f5_0_0/5b783a9f86b5_2_52/dfd808ce5670_50_55",
+          "/c60278b643f5_0_0/5b783a9f86b5_2_52/7c04c19c1cc2_73_55"
+        ]
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "http_rest",
+          "request_count": 2,
+          "expected_target": "POST http://127.0.0.1:11434/api/chat",
+          "observed_target": "POST http://127.0.0.1:11434/api/chat",
+          "http_status": 500,
+          "protocol_error_envelope": true,
+          "status_ok": false,
+          "schema_valid": false,
+          "schema_drift_fields": [],
+          "idempotency_key_present": false,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "c58ef9da5c42c561",
+          "fingerprint_pending": "ed30f5316e379741",
+          "fingerprint_after": "ed30f5316e379741",
+          "structural_delta_detected": true,
+          "added_count": 1,
+          "removed_count": 0,
+          "pending_transition_observed": true,
+          "control_disabled_while_pending": false,
+          "terminal_ui_outcome": "stuck_pending",
+          "newly_revealed_control_ids": [
+            "/c60278b643f5_0_0/5b783a9f86b5_2_52/7c04c19c1cc2_73_55"
+          ]
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 1,
+          "console_error_count": 1,
+          "sanitized_summaries": [
+            "UnhandledRejection: Error: the engine system did not return a usable voicing"
+          ]
+        }
+      }
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "OQ-01",
+      "section": "loading_timeout_and_recovery",
+      "summary": "Optimal default AbortSignal timeout ceiling for multi-judge local Ollama BWS runs on CPU-only vs. GPU laptops",
+      "resolution_path": "Benchmark 7B/14B cold-load TTFT across local Ollama hardware tiers (typically 30s-45s per chat request) and pair AbortSignal.timeout(45_000) with a manual Cancel Run button."
+    }
+  ],
+  "positive_observations": [
+    {
+      "id": "PO-01",
+      "section": "error_surface_fidelity",
+      "summary": "Main Piano Roll routes localStorage quota failures (writeStorageItem + SESSION_SAVE_BLOCKED_MESSAGE), Web Audio autoplay blocks, Web MIDI denials, and Salamander sample fetch failures directly to #score-status (aria-live=\"polite\")."
+    },
+    {
+      "id": "PO-02",
+      "section": "optimistic_ui_and_transactional_honesty",
+      "summary": "panel.ts realize() refuses to silently substitute a heuristic voicing when the local Ollama engine fails, preventing poisoned blind-test rankings and surfacing an explicit failed banner."
+    },
+    {
+      "id": "PO-03",
+      "section": "payload_and_response_schema_parity",
+      "summary": "importScore() and window.__cockpit.addNote() validate every untrusted JSON note field and cap note count (MAX_IMPORT_NOTES) before mutating state or Web Audio graphs."
+    },
+    {
+      "id": "PO-04",
+      "section": "control_inventory_and_handler_attachment",
+      "summary": "100% of audited controls (21/21 in-scope across Instrument, Vocal, Panel, and Review modes) attach live handlers with zero dead controls."
+    },
+    {
+      "id": "PO-05",
+      "section": "optimistic_ui_and_transactional_honesty",
+      "summary": "Reset / New (#btn-reset) cancels pending debounced autosave timers and sets suppressNextAutosave=true so pagehide cannot resurrect cleared localStorage sessions."
+    }
+  ],
+  "exit_criteria_check": {
+    "in_scope_coverage_gte_95pct": true,
+    "coverage_ratio": 1,
+    "zero_unclassified_suspects": true,
+    "destructive_controls_sandboxed": true
+  }
+}

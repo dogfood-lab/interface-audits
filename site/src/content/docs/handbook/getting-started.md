@@ -21,7 +21,7 @@ cd interface-audits
 npm install
 ```
 
-`npm install` brings in three dev dependencies (`ajv`, `ajv-formats`, `glob`) used by the verify scripts. No production deps — the audits themselves are plain markdown.
+`npm install` brings in the dev dependencies (`ajv`, `ajv-formats`, `fast-check`, `glob`, `@mcptoolshop/websketch-ir`, `@mcptoolshop/colab-compute`) used by the verify and shard-planning scripts.
 
 ## Run the verify tooling
 
@@ -29,13 +29,16 @@ npm install
 npm run verify
 ```
 
-This runs three checks in sequence:
+This runs six checks in sequence:
 
-1. **`verify:schemas`** — every `*-scorecard.json` under `audits/*/evidence/<run-id>/` validates against `shared/schemas/scorecard.base.schema.json`, and every finding inside validates against `shared/schemas/finding.base.schema.json`.
-2. **`verify:links`** — every relative markdown link in every `*.md` file resolves to an existing file. Skips external links, anchors, and links inside fenced or inline code blocks.
-3. **`shipcheck audit`** — hard gates A–D of [the ship gate](https://github.com/dogfood-lab/interface-audits/blob/main/SHIP_GATE.md) must pass before any release is cut.
+1. **`verify:schemas`** — every `*-scorecard.json` under `audits/*/evidence/<run-id>/` validates against `shared/schemas/scorecard.base.schema.json` and `finding.base.schema.json` (plus `control-wiring-map.schema.json` and `CoverageLedger` for `handler-wiring`).
+2. **`verify:hw`** — spins up the 10-control live `node:http` + `@mcptoolshop/websketch-ir` calibration harness (`10/10` controls, `7/7` failure classes caught, `0/3` false positives) and cross-verifies committed `handler-wiring` evidence bundles.
+3. **`verify:links`** — every relative markdown link in every `*.md` file resolves to an existing file. Skips external links, anchors, and links inside fenced or inline code blocks.
+4. **`npm test`** — runs property-based `fast-check` fuzz tests and `handler-wiring` calibration & zero-spend Colab T4 shard-planner unit tests (`npm run colab:plan` plans shards across multi-route portfolios offline at `$0.00`).
+5. **`npm audit --audit-level=high`** — fails on any high or critical dependency vulnerability.
+6. **`shipcheck audit`** — hard gates A–D of [the ship gate](https://github.com/dogfood-lab/interface-audits/blob/main/SHIP_GATE.md) must pass before any release is cut.
 
-On a clean repo, all three exit 0.
+On a clean repo, all six exit 0.
 
 ## Invoke your first audit
 

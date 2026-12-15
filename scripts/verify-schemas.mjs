@@ -3,11 +3,12 @@
  * verify-schemas.mjs
  *
  * Validates every *-scorecard.json under audits/<audit>/evidence/<run-id>/ against
- * the base scorecard schema (shared/schemas/scorecard.base.schema.json) and every
- * embedded finding against the base finding schema. Audit-specific extensions are
- * allowed (the base schema sets additionalProperties: true).
+ * the base scorecard schema (shared/schemas/scorecard.base.schema.json), every
+ * embedded finding against the base finding schema AND its audit-specific
+ * finding.extensions.json schema, and every control-wiring-map.json under
+ * audits/handler-wiring/evidence/<run-id>/ against control-wiring-map.schema.json.
  *
- * Exits 0 if all scorecards validate. Exits 1 if any do not.
+ * Exits 0 if all artifacts validate. Exits 1 if any do not.
  *
  * Run: `node scripts/verify-schemas.mjs`  or  `npm run verify:schemas`
  */
@@ -25,7 +26,12 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 
 const FINDING_SCHEMA_PATH = path.join(REPO_ROOT, 'shared/schemas/finding.base.schema.json');
 const SCORECARD_SCHEMA_PATH = path.join(REPO_ROOT, 'shared/schemas/scorecard.base.schema.json');
+const HW_WIRING_MAP_SCHEMA_PATH = path.join(
+  REPO_ROOT,
+  'audits/handler-wiring/schemas/control-wiring-map.schema.json'
+);
 const SCORECARD_GLOB = 'audits/*/evidence/*/*-scorecard.json';
+const HW_WIRING_MAP_GLOB = 'audits/handler-wiring/evidence/*/control-wiring-map.json';
 
 async function loadJson(p) {
   return JSON.parse(await readFile(p, 'utf8'));
@@ -40,6 +46,7 @@ function formatAjvErrors(errors) {
 export async function createValidators() {
   const findingSchema = await loadJson(FINDING_SCHEMA_PATH);
   const scorecardSchema = await loadJson(SCORECARD_SCHEMA_PATH);
+  const hwWiringMapSchema = await loadJson(HW_WIRING_MAP_SCHEMA_PATH);
 
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   addFormats.default ? addFormats.default(ajv) : addFormats(ajv);
@@ -48,28 +55,98 @@ export async function createValidators() {
   ajv.addSchema(findingSchema, 'finding.base.schema.json');
   const validateScorecard = ajv.compile(scorecardSchema);
   const validateFinding = ajv.compile(findingSchema);
+  const validateControlWiringMap = ajv.compile(hwWiringMapSchema);
 
-  return { ajv, validateScorecard, validateFinding, findingSchema, scorecardSchema };
+  const extFiles = await glob('audits/*/schemas/finding.extensions.json', {
+    cwd: REPO_ROOT,
+    absolute: true,
+  });
+  const extensionValidatorsByAudit = new Map();
+  let validateHwCoverageLedger = null;
+
+  for (const extFile of extFiles.sort()) {
+    const relParts = path.relative(REPO_ROOT, extFile).split(path.sep);
+    const auditSlug = relParts[1];
+    const extSchema = await loadJson(extFile);
+    extensionValidatorsByAudit.set(auditSlug, ajv.compile(extSchema));
+    if (auditSlug === 'handler-wiring' && extSchema.$defs?.CoverageLedger) {
+      validateHwCoverageLedger = ajv.compile({
+        $schema: extSchema.$schema,
+        ...extSchema.$defs.CoverageLedger,
+      });
+    }
+  }
+
+  return {
+    ajv,
+    validateScorecard,
+    validateFinding,
+    validateControlWiringMap,
+    validateHwCoverageLedger,
+    extensionValidatorsByAudit,
+    findingSchema,
+    scorecardSchema,
+    hwWiringMapSchema,
+  };
 }
 
-export function validateScorecardDocument(doc, { validateScorecard, validateFinding }) {
+export function validateScorecardDocument(
+  doc,
+  { validateScorecard, validateFinding, extensionValidatorsByAudit, validateHwCoverageLedger },
+  options = {}
+) {
   const scorecardErrors = [];
   const findingErrors = [];
+  const auditSlug = options.auditSlug ?? null;
+  const validateExt =
+    auditSlug && extensionValidatorsByAudit ? extensionValidatorsByAudit.get(auditSlug) : null;
 
   const ok = validateScorecard(doc);
   if (!ok) {
     scorecardErrors.push(...formatAjvErrors(validateScorecard.errors));
   }
 
+  if (auditSlug === 'handler-wiring' && doc !== null && typeof doc === 'object') {
+    if (!doc.coverage_ledger) {
+      scorecardErrors.push('/coverage_ledger must be present on handler-wiring scorecards');
+    } else if (validateHwCoverageLedger && !validateHwCoverageLedger(doc.coverage_ledger)) {
+      scorecardErrors.push(
+        ...formatAjvErrors(validateHwCoverageLedger.errors).map((m) => `/coverage_ledger${m}`)
+      );
+    }
+  }
+
   if (doc !== null && typeof doc === 'object' && Array.isArray(doc.findings)) {
     doc.findings.forEach((finding, i) => {
+      const errs = [];
       const ok2 = validateFinding(finding);
       if (!ok2) {
+        errs.push(...formatAjvErrors(validateFinding.errors));
+      }
+      if (
+        auditSlug === 'handler-wiring' &&
+        validateExt &&
+        finding !== null &&
+        typeof finding === 'object'
+      ) {
+        const okExt = validateExt(finding);
+        if (!okExt) {
+          errs.push(...formatAjvErrors(validateExt.errors));
+        }
+      }
+      if (auditSlug === 'handler-wiring' && finding !== null && typeof finding === 'object') {
+        for (const reqKey of ['failure_class', 'control_ref', 'receipts']) {
+          if (!(reqKey in finding) || finding[reqKey] === undefined || finding[reqKey] === null) {
+            errs.push(`/${reqKey} is required on handler-wiring findings`);
+          }
+        }
+      }
+      if (errs.length > 0) {
         const id = finding !== null && typeof finding === 'object' && finding.id ? finding.id : '?';
         findingErrors.push({
           index: i,
           id,
-          errors: formatAjvErrors(validateFinding.errors),
+          errors: errs,
         });
       }
     });
@@ -84,7 +161,7 @@ export function validateScorecardDocument(doc, { validateScorecard, validateFind
 
 export async function main() {
   const validators = await createValidators();
-  const files = await glob(SCORECARD_GLOB, { cwd: REPO_ROOT, absolute: true });
+  const files = (await glob(SCORECARD_GLOB, { cwd: REPO_ROOT, absolute: true })).sort();
 
   if (files.length === 0) {
     console.error('No scorecards found matching:', SCORECARD_GLOB);
@@ -94,6 +171,7 @@ export async function main() {
   let failed = 0;
   for (const file of files) {
     const rel = path.relative(REPO_ROOT, file);
+    const auditSlug = rel.split(path.sep)[1] ?? null;
     let doc;
     try {
       doc = await loadJson(file);
@@ -103,7 +181,7 @@ export async function main() {
       continue;
     }
 
-    const result = validateScorecardDocument(doc, validators);
+    const result = validateScorecardDocument(doc, validators, { auditSlug });
     if (result.scorecardErrors.length > 0) {
       failed++;
       console.error(`[FAIL] ${rel} — scorecard schema:`);
@@ -125,11 +203,36 @@ export async function main() {
     }
   }
 
+  const wiringMapFiles = (await glob(HW_WIRING_MAP_GLOB, { cwd: REPO_ROOT, absolute: true })).sort();
+  for (const wmFile of wiringMapFiles) {
+    const rel = path.relative(REPO_ROOT, wmFile);
+    let wmDoc;
+    try {
+      wmDoc = await loadJson(wmFile);
+    } catch (err) {
+      console.error(`[FAIL] ${rel} — JSON parse error: ${err.message}`);
+      failed++;
+      continue;
+    }
+    const okWm = validators.validateControlWiringMap(wmDoc);
+    if (!okWm) {
+      failed++;
+      console.error(`[FAIL] ${rel} — control-wiring-map schema:`);
+      for (const msg of formatAjvErrors(validators.validateControlWiringMap.errors)) {
+        console.error(`    ${msg}`);
+      }
+    } else {
+      console.log(`[ok]   ${rel}`);
+    }
+  }
+
   if (failed > 0) {
     console.error(`\n${failed} validation failure(s).`);
     process.exit(1);
   }
-  console.log(`\nAll ${files.length} scorecard(s) valid against base schemas.`);
+  console.log(
+    `\nAll ${files.length} scorecard(s) and ${wiringMapFiles.length} control-wiring-map(s) valid.`
+  );
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;

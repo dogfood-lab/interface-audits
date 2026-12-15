@@ -1,0 +1,913 @@
+{
+  "schema_version": "1.0.0",
+  "target_url": "http://127.0.0.1:4310/",
+  "captured_at": "2026-12-14T23:30:00Z",
+  "websketch_capture_fingerprint": "4bc94400b1098399",
+  "websketch_layout_fingerprint": "a07fa59b0dbf3738",
+  "backend_index_summary": {
+    "indexing_mode": "full_repo_plus_live",
+    "http_routes": 23,
+    "server_actions": 0,
+    "rpc_ws_ipc_mcp_handlers": 1,
+    "client_call_sites": 24
+  },
+  "controls": [
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/ef565453cc49_4_4",
+      "structural_anchor": {
+        "anchor_hash": "a742ed7a86a72531",
+        "landmark_path": "PAGE/HEADER[topbar]",
+        "role": "INPUT",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.04,
+          0.04,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "INPUT",
+      "dom_subrole": "select",
+      "accessible_label": "Select World Project",
+      "style_intent": "neutral",
+      "handler_signal": {
+        "event": "change",
+        "intent": "open_project_by_id",
+        "target": "GET /api/projects/:id",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.project",
+          "access": "readwrite",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "GET",
+          "target": "/api/projects/:id",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/d1dc3f568db6_27_4",
+      "structural_anchor": {
+        "anchor_hash": "d215915fcd456cfc",
+        "landmark_path": "PAGE/HEADER[topbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 1,
+        "bbox_norm": [
+          0.27,
+          0.04,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "+ New Town",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "open_create_town_modal",
+        "target": null,
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.newModalKind",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/0cd992cd63e1_50_4",
+      "structural_anchor": {
+        "anchor_hash": "36caa3ce828217ed",
+        "landmark_path": "PAGE/HEADER[topbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 2,
+        "bbox_norm": [
+          0.5,
+          0.04,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Import world-forge",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "import_world_forge_json",
+        "target": "POST /api/projects/import-wf",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.project",
+          "access": "write",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "POST",
+          "target": "/api/projects/import-wf",
+          "idempotent": false
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/9f738ecbc2b4_73_4",
+      "structural_anchor": {
+        "anchor_hash": "6318a25c780e2e05",
+        "landmark_path": "PAGE/HEADER[topbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 3,
+        "bbox_norm": [
+          0.73,
+          0.04,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Import .cwbundle",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "import_cwbundle_tgz",
+        "target": "POST /api/projects/import-bundle",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.project",
+          "access": "write",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "POST",
+          "target": "/api/projects/import-bundle",
+          "idempotent": false
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/c031ac2d6b91_4_10",
+      "structural_anchor": {
+        "anchor_hash": "7b61cbad2ea05eeb",
+        "landmark_path": "PAGE/HEADER[topbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 4,
+        "bbox_norm": [
+          0.04,
+          0.1,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Town Audit",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "open_town_audit_modal",
+        "target": null,
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.auditModalOpen",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/075979eb6bd5_27_10",
+      "structural_anchor": {
+        "anchor_hash": "4933582c45d8c096",
+        "landmark_path": "PAGE/HEADER[topbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 5,
+        "bbox_norm": [
+          0.27,
+          0.1,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Export .cwbundle",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "open_bundle_export_modal",
+        "target": null,
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.bundleModalOpen",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/145df3e5096f_50_10",
+      "structural_anchor": {
+        "anchor_hash": "3438bffda42318c3",
+        "landmark_path": "PAGE/HEADER[topbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 6,
+        "bbox_norm": [
+          0.5,
+          0.1,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Export JSON",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "download_charter_json",
+        "target": null,
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.project",
+          "access": "read",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/e840b70f03e7_73_10",
+      "structural_anchor": {
+        "anchor_hash": "60c66349a33e2153",
+        "landmark_path": "PAGE/HEADER[topbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 7,
+        "bbox_norm": [
+          0.73,
+          0.1,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Export Phase 2 Split",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "export_phase2_split_bundle",
+        "target": "GET /api/projects/:id/export/split",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.project",
+          "access": "read",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "GET",
+          "target": "/api/projects/:id/export/split",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "read_only",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/db8e8c0a42ff_4_16",
+      "structural_anchor": {
+        "anchor_hash": "dff36d0ee9eaefb4",
+        "landmark_path": "PAGE/HEADER[topbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 8,
+        "bbox_norm": [
+          0.04,
+          0.16,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Save Changes (Ctrl+S)",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "save_project_put",
+        "target": "PUT /api/projects/:id",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.dirty",
+          "access": "readwrite",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "PUT",
+          "target": "/api/projects/:id",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/d7db9dd97f79_27_16",
+      "structural_anchor": {
+        "anchor_hash": "c96dd6ed2fb0d31d",
+        "landmark_path": "PAGE/HEADER[topbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 9,
+        "bbox_norm": [
+          0.27,
+          0.16,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Worker: Offline",
+      "style_intent": "ghost",
+      "handler_signal": {
+        "event": "click",
+        "intent": "open_worker_probe_modal",
+        "target": null,
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.workerModalOpen",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/e1d8f9fa098e_50_16",
+      "structural_anchor": {
+        "anchor_hash": "321b309351c9765a",
+        "landmark_path": "PAGE/SECTION[stage_toolbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.5,
+          0.16,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Play RPG",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "start_in_process_rpg_session",
+        "target": "POST /api/projects/:id/rpg/start",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.rpgState",
+          "access": "write",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "POST",
+          "target": "/api/projects/:id/rpg/start",
+          "idempotent": false
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/9895c6cab11e_73_16",
+      "structural_anchor": {
+        "anchor_hash": "bc2938bb5c1d52b2",
+        "landmark_path": "PAGE/SECTION[stage_toolbar]",
+        "role": "INPUT",
+        "sibling_ordinal": 1,
+        "bbox_norm": [
+          0.73,
+          0.16,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "INPUT",
+      "dom_subrole": "select",
+      "accessible_label": "World Model Backend",
+      "style_intent": "neutral",
+      "handler_signal": {
+        "event": "change",
+        "intent": "select_stage_backend",
+        "target": "ws://127.0.0.1:4310/api/stage",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "stage.selectedBackend",
+          "access": "readwrite",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "polymorphic_conditional",
+      "expected_dispatches": [
+        {
+          "condition": "live_burst_started",
+          "transport": "websocket",
+          "method": "WS",
+          "target": "/api/stage",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/dfe89cda6cde_4_22",
+      "structural_anchor": {
+        "anchor_hash": "7ad11caed1ad7aaa",
+        "landmark_path": "PAGE/SECTION[stage_toolbar]",
+        "role": "BUTTON",
+        "sibling_ordinal": 2,
+        "bbox_norm": [
+          0.04,
+          0.22,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "switch",
+      "accessible_label": "Audio Off / Audio On",
+      "style_intent": "ghost",
+      "handler_signal": {
+        "event": "click",
+        "intent": "toggle_foley_audio",
+        "target": null,
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "stage.foleyMuted",
+          "access": "readwrite",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/9c1eb29e4fea_27_22",
+      "structural_anchor": {
+        "anchor_hash": "40d34143fcb044af",
+        "landmark_path": "PAGE/SECTION[room_inspector]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.27,
+          0.22,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "tab",
+      "accessible_label": "Anchors",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "switch_inspector_tab_anchors",
+        "target": null,
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "inspector.tab",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "initial_capture",
+      "revealed_by_parent_node_id": null,
+      "mapping_status": "mapped_client_only",
+      "expected_dispatches": [],
+      "safety_class": "read_only",
+      "isolation_strategy": "live_passthrough"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/771cccc63e5f_4_56",
+      "structural_anchor": {
+        "anchor_hash": "e14645e98c59f0f2",
+        "landmark_path": "PAGE/SECTION[inspector_anchors_tab]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.04,
+          0.56,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Drop 16:9 concept image or click to upload (Canonical Anchor)",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "upload_room_anchor",
+        "target": "POST /api/projects/:id/rooms/:roomId/anchor",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "room.neural.canonicalAnchor",
+          "access": "write",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/9c1eb29e4fea_27_22",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "POST",
+          "target": "/api/projects/:id/rooms/:roomId/anchor",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/1597b2a4538e_27_56",
+      "structural_anchor": {
+        "anchor_hash": "f6855ac45a033e9f",
+        "landmark_path": "PAGE/SECTION[inspector_anchors_tab]",
+        "role": "BUTTON",
+        "sibling_ordinal": 1,
+        "bbox_norm": [
+          0.27,
+          0.56,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Remove (Canonical Room Anchor)",
+      "style_intent": "destructive",
+      "handler_signal": {
+        "event": "click",
+        "intent": "delete_room_anchor",
+        "target": "DELETE /api/projects/:id/rooms/:roomId/anchor/:slot",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "room.neural.canonicalAnchor",
+          "access": "write",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/9c1eb29e4fea_27_22",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "DELETE",
+          "target": "/api/projects/:id/rooms/:roomId/anchor/canonical",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "destructive",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/00b594c6caf5_50_56",
+      "structural_anchor": {
+        "anchor_hash": "ab6965a05399deee",
+        "landmark_path": "PAGE/SECTION[inspector_anchors_tab]",
+        "role": "BUTTON",
+        "sibling_ordinal": 2,
+        "bbox_norm": [
+          0.5,
+          0.56,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Upload Baked 3DGS Splat (.spz / .ply)",
+      "style_intent": "secondary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "upload_room_splat",
+        "target": "POST /api/projects/:id/rooms/:roomId/splat",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "room.neural.bakedSplat",
+          "access": "write",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/9c1eb29e4fea_27_22",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "POST",
+          "target": "/api/projects/:id/rooms/:roomId/splat",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/61c501d408f8_73_56",
+      "structural_anchor": {
+        "anchor_hash": "8e2c69ed3bbbb836",
+        "landmark_path": "PAGE/MODAL[create_world_modal]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.73,
+          0.56,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "submit",
+      "accessible_label": "Create Town",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "submit",
+        "intent": "create_project_post",
+        "target": "POST /api/projects",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.project",
+          "access": "write",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/d1dc3f568db6_27_4",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "POST",
+          "target": "/api/projects",
+          "idempotent": false
+        }
+      ],
+      "safety_class": "reversible_write",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/33bc7b84afd9_4_62",
+      "structural_anchor": {
+        "anchor_hash": "11ae0828d813a521",
+        "landmark_path": "PAGE/MODAL[bundle_export_modal]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.04,
+          0.615,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Download .cwbundle.tgz",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "download_project_bundle_tgz",
+        "target": "GET /api/projects/:id/bundle",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.bundleBusy",
+          "access": "readwrite",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/075979eb6bd5_27_10",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "GET",
+          "target": "/api/projects/:id/bundle",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "read_only",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/c4c96c65f62d_27_62",
+      "structural_anchor": {
+        "anchor_hash": "f258a53f0869e6f5",
+        "landmark_path": "PAGE/MODAL[worker_probe_modal]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.27,
+          0.615,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Re-probe :8090",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "probe_local_gpu_worker",
+        "target": "GET /api/worker/probe",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "studio.workerProbe",
+          "access": "write",
+          "scope": "local"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/d7db9dd97f79_27_16",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "http_rest",
+          "method": "GET",
+          "target": "/api/worker/probe",
+          "idempotent": true
+        }
+      ],
+      "safety_class": "read_only",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    },
+    {
+      "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/5551bccc318d_50_62",
+      "structural_anchor": {
+        "anchor_hash": "06319388e9fa566f",
+        "landmark_path": "PAGE/MODAL[paid_spend_modal]",
+        "role": "BUTTON",
+        "sibling_ordinal": 0,
+        "bbox_norm": [
+          0.5,
+          0.615,
+          0.2,
+          0.03
+        ]
+      },
+      "primitive_role": "BUTTON",
+      "dom_subrole": "button",
+      "accessible_label": "Start Paid Genie 4 Burst",
+      "style_intent": "primary",
+      "handler_signal": {
+        "event": "click",
+        "intent": "confirm_paid_genie4_burst",
+        "target": "ws://127.0.0.1:4310/api/stage",
+        "extraction_tier": "framework_fiber_vnode"
+      },
+      "state_signals": [
+        {
+          "key": "bootstrap.spendSummary",
+          "access": "readwrite",
+          "scope": "global"
+        }
+      ],
+      "discovery_phase": "dynamic_diff_reveal",
+      "revealed_by_parent_node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/9895c6cab11e_73_16",
+      "mapping_status": "mapped_backend",
+      "expected_dispatches": [
+        {
+          "transport": "websocket",
+          "method": "WS",
+          "target": "/api/stage",
+          "idempotent": false
+        }
+      ],
+      "safety_class": "destructive",
+      "isolation_strategy": "route_fulfill_sandbox_fixture"
+    }
+  ]
+}

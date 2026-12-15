@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dogfood-lab/interface-audits/audits/handler-wiring/schemas/control-wiring-map.schema.json",
+  "title": "Handler & Backend-Wiring Audit — Control Wiring Map",
+  "description": "Stage 1 mapping contract pairing interactive WebSketchCapture UINodes (@mcptoolshop/websketch-ir v2.3+) with text-invariant structural anchors, 4-tier HandlerSignals, expected backend/RPC/MCP dispatches, and 3-tier sandbox isolation policies.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "target_url",
+    "captured_at",
+    "websketch_capture_fingerprint",
+    "websketch_layout_fingerprint",
+    "backend_index_summary",
+    "controls"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "target_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "captured_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "websketch_capture_fingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16,64}$"
+    },
+    "websketch_layout_fingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16,64}$"
+    },
+    "backend_index_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "indexing_mode",
+        "http_routes",
+        "server_actions",
+        "rpc_ws_ipc_mcp_handlers",
+        "client_call_sites"
+      ],
+      "properties": {
+        "indexing_mode": {
+          "type": "string",
+          "enum": [
+            "full_repo_plus_live",
+            "openapi_plus_live",
+            "live_blackbox_only"
+          ]
+        },
+        "http_routes": { "type": "integer", "minimum": 0 },
+        "server_actions": { "type": "integer", "minimum": 0 },
+        "rpc_ws_ipc_mcp_handlers": { "type": "integer", "minimum": 0 },
+        "client_call_sites": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "controls": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/MappedControl" }
+    }
+  },
+  "$defs": {
+    "MappedControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node_id",
+        "structural_anchor",
+        "primitive_role",
+        "accessible_label",
+        "discovery_phase",
+        "mapping_status",
+        "safety_class",
+        "isolation_strategy"
+      ],
+      "properties": {
+        "node_id": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{16}|(\\/[0-9a-f]{12}_[0-9]+_[0-9]+)+)$",
+          "description": "Content-addressed UINode ID from WebSketchCapture assignNodeIds() (/12hex_x_y/...) or 64-bit FNV-1a shallow hash."
+        },
+        "structural_anchor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "anchor_hash",
+            "landmark_path",
+            "role",
+            "sibling_ordinal",
+            "bbox_norm"
+          ],
+          "properties": {
+            "anchor_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "landmark_path": { "type": "string" },
+            "role": { "type": "string" },
+            "sibling_ordinal": { "type": "integer", "minimum": 0 },
+            "bbox_norm": {
+              "type": "array",
+              "items": { "type": "number", "minimum": 0, "maximum": 1 },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          }
+        },
+        "primitive_role": {
+          "type": "string",
+          "enum": [
+            "BUTTON",
+            "LINK",
+            "INPUT",
+            "CHECKBOX",
+            "RADIO",
+            "FORM",
+            "NAV",
+            "MODAL",
+            "TABLE",
+            "LIST",
+            "CARD",
+            "ICON"
+          ],
+          "description": "Interactive UIRole from @mcptoolshop/websketch-ir ROLES."
+        },
+        "dom_subrole": {
+          "type": ["string", "null"],
+          "enum": ["button", "submit", "select", "switch", "tab", "menuitem", "link", "input", "checkbox", "radio", "form", null]
+        },
+        "accessible_label": { "type": "string" },
+        "style_intent": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary",
+            "destructive",
+            "elevated",
+            "ghost",
+            "muted",
+            "accent",
+            "neutral",
+            "link"
+          ]
+        },
+        "handler_signal": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["event", "intent", "target", "extraction_tier"],
+          "properties": {
+            "event": {
+              "type": "string",
+              "enum": [
+                "click",
+                "hover",
+                "focus",
+                "blur",
+                "submit",
+                "change",
+                "input",
+                "keydown",
+                "scroll",
+                "drag",
+                "custom"
+              ]
+            },
+            "intent": { "type": "string" },
+            "target": { "type": ["string", "null"] },
+            "extraction_tier": {
+              "type": "string",
+              "enum": [
+                "dom_attribute",
+                "framework_fiber_vnode",
+                "cdp_listener",
+                "ast_static_callgraph",
+                "none"
+              ]
+            }
+          }
+        },
+        "state_signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "access", "scope"],
+            "properties": {
+              "key": { "type": "string" },
+              "access": {
+                "type": "string",
+                "enum": ["read", "write", "readwrite", "condition"]
+              },
+              "scope": {
+                "type": "string",
+                "enum": ["local", "global", "url"]
+              }
+            }
+          }
+        },
+        "discovery_phase": {
+          "type": "string",
+          "enum": ["initial_capture", "dynamic_diff_reveal"]
+        },
+        "revealed_by_parent_node_id": {
+          "type": ["string", "null"],
+          "pattern": "^([0-9a-f]{16}|(\\/[0-9a-f]{12}_[0-9]+_[0-9]+)+)$"
+        },
+        "mapping_status": {
+          "type": "string",
+          "enum": [
+            "mapped_backend",
+            "mapped_client_only",
+            "polymorphic_conditional",
+            "unmapped_suspect",
+            "exempt_external_nav"
+          ]
+        },
+        "expected_dispatches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["transport", "target", "idempotent"],
+            "properties": {
+              "condition": { "type": "string" },
+              "transport": {
+                "type": "string",
+                "enum": [
+                  "http_rest",
+                  "graphql",
+                  "server_action",
+                  "websocket",
+                  "ipc",
+                  "mcp_jsonrpc",
+                  "local_storage"
+                ]
+              },
+              "method": { "type": "string" },
+              "target": { "type": "string" },
+              "next_action_id": { "type": ["string", "null"] },
+              "request_schema_ref": { "type": ["string", "null"] },
+              "response_schema_ref": { "type": ["string", "null"] },
+              "idempotent": { "type": "boolean" }
+            }
+          }
+        },
+        "safety_class": {
+          "type": "string",
+          "enum": ["read_only", "reversible_write", "destructive"]
+        },
+        "isolation_strategy": {
+          "type": "string",
+          "enum": [
+            "live_passthrough",
+            "dry_run_header",
+            "route_fulfill_sandbox_fixture",
+            "db_savepoint_rollback",
+            "skip_external_origin"
+          ]
+        }
+      }
+    }
+  }
+}

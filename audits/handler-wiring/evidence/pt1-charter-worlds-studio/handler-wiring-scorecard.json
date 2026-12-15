@@ -1,0 +1,767 @@
+{
+  "audit_id": "hw-20261214-charter-worlds-studio-pt1",
+  "audit_label": "PT1 — Charter Worlds v1.0.0-rc.1 React Studio UI + Node HTTP/WS Server",
+  "rubric_version": "v0.1.0 (frozen 2026-12-14)",
+  "rubric_path": "../../RUBRIC.md",
+  "evidence_mode": {
+    "class": "full_repo_plus_websketch_ir",
+    "live_session": true,
+    "private_content_captured": false,
+    "default_evidence_state": "observed",
+    "limitations": "Audited Charter Worlds v1.0.0-rc.1 (commit 63b2564) across React 19 Studio UI (src/client/) and loopback Node HTTP/WS server (src/server/studio-server.ts). Paid Genie 4 Cloud burst control audited strictly under Tier-2 sandbox isolation ($0.00 spend)."
+  },
+  "target": {
+    "type": "component_code",
+    "value": "charter-worlds@1.0.0-rc.1 — src/client + src/server/studio-server.ts (commit 63b2564)",
+    "platform": "Web Browser (React 19 + TypeScript) + Node.js HTTP/WebSocket Server (127.0.0.1:4310)",
+    "primary_sources": [
+      "src/client/App.tsx",
+      "src/client/api.ts",
+      "src/client/components/WalkableStage.tsx",
+      "src/client/components/RoomInspector.tsx",
+      "src/client/components/stage/StageToolbar.tsx",
+      "src/client/components/stage/PaidSpendModal.tsx",
+      "src/client/components/inspector/AnchorsTab.tsx",
+      "src/server/studio-server.ts"
+    ],
+    "surfaces_audited": [
+      "Topbar project switcher, creation, import/export, Town Audit, and Save Changes",
+      "WalkableStage toolbar, in-process RPG Play Mode, and PaidSpendModal gate",
+      "RoomInspector 5-tab panel and 4-tier Anchor / 3DGS Splat manager",
+      "Export Portable Bundle (.cwbundle.tgz / Web Player .zip / Engine Pack .zip) modal",
+      "Local Open-Source GPU Worker Probe (:8090) modal"
+    ]
+  },
+  "context": {
+    "user_type": "world author / technical designer",
+    "task": "Author walkable 3DGS rooms, upload anchors/splats/sprites, run Town Audit, test RPG Play Mode, and export engine/player bundles",
+    "method": "3-stage WebSketch IR control mapping + full-stack api.ts <-> studio-server.ts route parity & Pass-B fault trace",
+    "session_continuous_minutes": 40
+  },
+  "sections": {
+    "control_inventory_and_handler_attachment": {
+      "status": "pass",
+      "finding_ids": [],
+      "notes": "All 21 mapped Studio controls (14 initial + 7 dynamically revealed across modals and inspector tabs) bind live React Fiber event handlers with zero dead controls."
+    },
+    "backend_route_and_action_existence": {
+      "status": "pass",
+      "finding_ids": [],
+      "positive_observations": [
+        "PO-03"
+      ],
+      "notes": "100% 1:1 parity between src/client/api.ts call sites (23 HTTP routes + /api/stage WS relay) and src/server/studio-server.ts handlers, including X-Charter-Token CSRF enforcement."
+    },
+    "payload_and_response_schema_parity": {
+      "status": "pass",
+      "finding_ids": [],
+      "positive_observations": [
+        "PO-02"
+      ],
+      "notes": "Shared TypeScript contracts (src/shared/schema.ts, rpg-types.ts) and typed HTTP 409 SNAPSHOT_PACK_MISMATCH union handling prevent client-server schema drift."
+    },
+    "error_surface_fidelity": {
+      "status": "fail",
+      "finding_ids": [
+        "HW-01",
+        "HW-02",
+        "HW-03",
+        "HW-05"
+      ],
+      "notes": "Splat/sprite/voice uploads and bundle exports surface errors via aria-live toast, but anchor upload/delete, splat delete, Phase 2 split export, project select, and manual worker re-probe omit catch/toast handlers."
+    },
+    "optimistic_ui_and_transactional_honesty": {
+      "status": "warn",
+      "finding_ids": [
+        "HW-03"
+      ],
+      "positive_observations": [
+        "PO-01"
+      ],
+      "notes": "PaidSpendModal + SpendGuard exemplify non-optimistic transactional honesty (PO-01); only project-switch dirty-state discard (HW-03) risks silent loss of unsaved edits."
+    },
+    "loading_timeout_and_recovery": {
+      "status": "warn",
+      "finding_ids": [
+        "HW-06"
+      ],
+      "notes": "api.ts requestJson and archive download fetches have no AbortSignal timeout ceiling when large binary streams stall."
+    },
+    "double_submit_and_idempotency": {
+      "status": "fail",
+      "finding_ids": [
+        "HW-04"
+      ],
+      "positive_observations": [
+        "PO-04"
+      ],
+      "notes": "Save, RPG Play/Stop, and .cwbundle/.zip exports enforce synchronous busy flags (PO-04), whereas Create World modal submit leaves POST /api/projects unguarded against double-click (HW-04)."
+    },
+    "dynamic_and_conditional_control_coverage": {
+      "status": "warn",
+      "finding_ids": [
+        "HW-05"
+      ],
+      "positive_observations": [
+        "PO-05"
+      ],
+      "notes": "Dynamic WebSketch IR diff uncovered 7 modal/tab controls across 4 modals and 5 inspector tabs, surfacing HW-01, HW-02, HW-04, HW-05, and HW-06 while verifying Town Audit focus routing (PO-05)."
+    }
+  },
+  "summary": {
+    "overall_status": "fail",
+    "critical_count": 0,
+    "high_count": 4,
+    "medium_count": 2,
+    "low_count": 0,
+    "open_question_count": 0,
+    "sections_passed": 3,
+    "sections_warned": 3,
+    "sections_failed": 2,
+    "positive_observation_count": 5
+  },
+  "coverage_ledger": {
+    "initial_mapped_controls": 14,
+    "dynamically_discovered_controls": 7,
+    "total_in_scope_controls": 21,
+    "exempt_out_of_origin_controls": 0,
+    "tested_controls": 21,
+    "coverage_ratio": 1,
+    "entries": [
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/ef565453cc49_4_4",
+        "primitive_role": "INPUT",
+        "accessible_label": "Select World Project",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/d1dc3f568db6_27_4",
+        "primitive_role": "BUTTON",
+        "accessible_label": "+ New Town",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/0cd992cd63e1_50_4",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Import world-forge",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/9f738ecbc2b4_73_4",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Import .cwbundle",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/c031ac2d6b91_4_10",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Town Audit",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/075979eb6bd5_27_10",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Export .cwbundle",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/145df3e5096f_50_10",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Export JSON",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/e840b70f03e7_73_10",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Export Phase 2 Split",
+        "safety_class": "read_only",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "fail",
+        "finding_ids": [
+          "HW-03"
+        ]
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/db8e8c0a42ff_4_16",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Save Changes (Ctrl+S)",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/d7db9dd97f79_27_16",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Worker: Offline",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/e1d8f9fa098e_50_16",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Play RPG",
+        "safety_class": "reversible_write",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/9895c6cab11e_73_16",
+        "primitive_role": "INPUT",
+        "accessible_label": "World Model Backend",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/dfe89cda6cde_4_22",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Audio Off / Audio On",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/9c1eb29e4fea_27_22",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Anchors",
+        "safety_class": "read_only",
+        "isolation_mode": "live_passthrough",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/771cccc63e5f_4_56",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Drop 16:9 concept image or click to upload (Canonical Anchor)",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "fail",
+        "finding_ids": [
+          "HW-01"
+        ]
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/1597b2a4538e_27_56",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Remove (Canonical Room Anchor)",
+        "safety_class": "destructive",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "fail",
+        "finding_ids": [
+          "HW-02"
+        ]
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/00b594c6caf5_50_56",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Upload Baked 3DGS Splat (.spz / .ply)",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/61c501d408f8_73_56",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Create Town",
+        "safety_class": "reversible_write",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "fail",
+        "finding_ids": [
+          "HW-04"
+        ]
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/33bc7b84afd9_4_62",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Download .cwbundle.tgz",
+        "safety_class": "read_only",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "warn",
+        "finding_ids": [
+          "HW-06"
+        ]
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/c4c96c65f62d_27_62",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Re-probe :8090",
+        "safety_class": "read_only",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "warn",
+        "finding_ids": [
+          "HW-05"
+        ]
+      },
+      {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/5551bccc318d_50_62",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Start Paid Genie 4 Burst",
+        "safety_class": "destructive",
+        "isolation_mode": "route_fulfill_sandbox_fixture",
+        "actuation_status": "tested",
+        "verdict": "pass",
+        "finding_ids": []
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "HW-01",
+      "title": "Anchor image upload dropzones omit try/catch around POST /api/projects/:id/rooms/:roomId/anchor, swallowing 400/413/403 ApiErrors into unhandled rejections",
+      "severity": "high",
+      "section": "error_surface_fidelity",
+      "surface": "src/client/components/inspector/AnchorsTab.tsx & src/client/App.tsx — Canonical/Architectural/Entry/Variant Anchor Upload",
+      "load_displaced_to": [
+        "verification",
+        "trust",
+        "time"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "Unlike handleUploadSplat (src/client/App.tsx:383-415) and handleUploadOccupantSprite (lines 435-456), AnchorsTab.tsx:150-167 uses try/finally without catch and App.tsx:338-365 (handleUploadAnchor) has no try/catch. When POST .../anchor rejects (413 PAYLOAD_TOO_LARGE or 400 corrupt image), uploadingSlot resets to null with an unhandled rejection and zero toast.",
+      "failure_class": "swallowed_backend_error",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/771cccc63e5f_4_56",
+        "anchor_hash": "e14645e98c59f0f2",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Drop 16:9 concept image or click to upload (Canonical Anchor)",
+        "style_intent": "secondary",
+        "safety_class": "reversible_write",
+        "wiring_map_entry_found": true,
+        "discovery_path": [
+          "/c60278b643f5_0_0/a83051dfdcfb_2_2/9c1eb29e4fea_27_22",
+          "/c60278b643f5_0_0/f32ea4eef345_15_52/771cccc63e5f_4_56"
+        ]
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "http_rest",
+          "request_count": 1,
+          "expected_target": "POST /api/projects/:id/rooms/:roomId/anchor",
+          "observed_target": "POST /api/projects/:id/rooms/:roomId/anchor",
+          "http_status": 413,
+          "protocol_error_envelope": true,
+          "status_ok": false,
+          "schema_valid": true,
+          "schema_drift_fields": [],
+          "idempotency_key_present": null,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "bb4291df5ebd446d",
+          "fingerprint_pending": null,
+          "fingerprint_after": "bb4291df5ebd446d",
+          "structural_delta_detected": false,
+          "added_count": 0,
+          "removed_count": 0,
+          "pending_transition_observed": true,
+          "control_disabled_while_pending": true,
+          "terminal_ui_outcome": "no_change",
+          "newly_revealed_control_ids": []
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 1,
+          "console_error_count": 1,
+          "sanitized_summaries": [
+            "UnhandledRejection: ApiError: PAYLOAD_TOO_LARGE (status 413)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "HW-02",
+      "title": "Destructive Anchor and Splat \"Remove\" buttons lack try/catch and in-flight disablement on DELETE endpoints",
+      "severity": "high",
+      "section": "error_surface_fidelity",
+      "secondary_section": "double_submit_and_idempotency",
+      "surface": "src/client/App.tsx & src/client/components/inspector/AnchorsTab.tsx — Remove Anchor / Remove Splat",
+      "load_displaced_to": [
+        "verification",
+        "trust"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "src/client/App.tsx:367-374 (handleDeleteAnchor) and lines 418-425 (handleDeleteSplat) invoke DELETE /api/projects/:id/rooms/:roomId/anchor/:slot and .../splat via void onDeleteAnchor(...) (AnchorsTab.tsx:518, 588, 672) with no try/catch and no pending disabled state; HTTP 403/404/500 rejections fail silently in the UI.",
+      "failure_class": "swallowed_backend_error",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/1597b2a4538e_27_56",
+        "anchor_hash": "f6855ac45a033e9f",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Remove (Canonical Room Anchor)",
+        "style_intent": "destructive",
+        "safety_class": "destructive",
+        "wiring_map_entry_found": true,
+        "discovery_path": [
+          "/c60278b643f5_0_0/a83051dfdcfb_2_2/9c1eb29e4fea_27_22",
+          "/c60278b643f5_0_0/f32ea4eef345_15_52/1597b2a4538e_27_56"
+        ]
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "http_rest",
+          "request_count": 1,
+          "expected_target": "DELETE /api/projects/:id/rooms/:roomId/anchor/canonical",
+          "observed_target": "DELETE /api/projects/:id/rooms/:roomId/anchor/canonical",
+          "http_status": 500,
+          "protocol_error_envelope": true,
+          "status_ok": false,
+          "schema_valid": true,
+          "schema_drift_fields": [],
+          "idempotency_key_present": null,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "bb4291df5ebd446d",
+          "fingerprint_pending": null,
+          "fingerprint_after": "bb4291df5ebd446d",
+          "structural_delta_detected": false,
+          "added_count": 0,
+          "removed_count": 0,
+          "pending_transition_observed": false,
+          "control_disabled_while_pending": false,
+          "terminal_ui_outcome": "no_change",
+          "newly_revealed_control_ids": []
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 1,
+          "console_error_count": 1,
+          "sanitized_summaries": [
+            "UnhandledRejection: ApiError: HTTP 500 on DELETE anchor"
+          ]
+        }
+      }
+    },
+    {
+      "id": "HW-03",
+      "title": "Topbar \"Export Phase 2 Split\" and \"Select World Project\" omit try/catch, swallowing HTTP 4xx/5xx failures (and discarding dirty edits on project switch)",
+      "severity": "high",
+      "section": "error_surface_fidelity",
+      "secondary_section": "optimistic_ui_and_transactional_honesty",
+      "surface": "src/client/App.tsx — Export Phase 2 Split & Select World Project",
+      "load_displaced_to": [
+        "verification",
+        "recovery / undo",
+        "trust"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "src/client/App.tsx:736-750 (handleExportSplit) and lines 149-164 (openProjectById) call fetchPhase2SplitExport() and loadProject() via void handlers (lines 983, 1100) without try/catch or busy disablement; openProjectById also resets setDirty(false) without saving or confirming when dirty===true.",
+      "failure_class": "swallowed_backend_error",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/a83051dfdcfb_2_2/e840b70f03e7_73_10",
+        "anchor_hash": "60c66349a33e2153",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Export Phase 2 Split",
+        "style_intent": "secondary",
+        "safety_class": "read_only",
+        "wiring_map_entry_found": true
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "http_rest",
+          "request_count": 1,
+          "expected_target": "GET /api/projects/:id/export/split",
+          "observed_target": "GET /api/projects/:id/export/split",
+          "http_status": 500,
+          "protocol_error_envelope": true,
+          "status_ok": false,
+          "schema_valid": true,
+          "schema_drift_fields": [],
+          "idempotency_key_present": null,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "4bc94400b1098399",
+          "fingerprint_pending": null,
+          "fingerprint_after": "4bc94400b1098399",
+          "structural_delta_detected": false,
+          "added_count": 0,
+          "removed_count": 0,
+          "pending_transition_observed": false,
+          "control_disabled_while_pending": false,
+          "terminal_ui_outcome": "no_change",
+          "newly_revealed_control_ids": []
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 1,
+          "console_error_count": 1,
+          "sanitized_summaries": [
+            "UnhandledRejection: ApiError: HTTP 500 on GET /export/split"
+          ]
+        }
+      }
+    },
+    {
+      "id": "HW-04",
+      "title": "Create New Room / Town modal submit button lacks in-flight disablement or idempotency guard on non-idempotent POST /api/projects",
+      "severity": "high",
+      "section": "double_submit_and_idempotency",
+      "surface": "src/client/App.tsx — Create World Modal (\"Create Town\" / \"Create Room\")",
+      "load_displaced_to": [
+        "recovery / undo",
+        "trust"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "src/client/App.tsx:284-309 (handleCreateSubmit) and line 1662 (<button type=\"submit\" className=\"primary\">) lack a creating busy state or disabled attribute, and api.ts:152-161 sends POST /api/projects without an Idempotency-Key; rapid double-click or double-Enter creates duplicate world projects on disk.",
+      "failure_class": "unguarded_double_submit",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/61c501d408f8_73_56",
+        "anchor_hash": "8e2c69ed3bbbb836",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Create Town",
+        "style_intent": "primary",
+        "safety_class": "reversible_write",
+        "wiring_map_entry_found": true,
+        "discovery_path": [
+          "/c60278b643f5_0_0/a83051dfdcfb_2_2/d1dc3f568db6_27_4",
+          "/c60278b643f5_0_0/f32ea4eef345_15_52/61c501d408f8_73_56"
+        ]
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "http_rest",
+          "request_count": 2,
+          "expected_target": "POST /api/projects",
+          "observed_target": "POST /api/projects",
+          "http_status": 201,
+          "protocol_error_envelope": false,
+          "status_ok": true,
+          "schema_valid": true,
+          "schema_drift_fields": [],
+          "idempotency_key_present": false,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "bb4291df5ebd446d",
+          "fingerprint_pending": null,
+          "fingerprint_after": "4bc94400b1098399",
+          "structural_delta_detected": true,
+          "added_count": 0,
+          "removed_count": 7,
+          "pending_transition_observed": false,
+          "control_disabled_while_pending": false,
+          "terminal_ui_outcome": "success_confirmation",
+          "newly_revealed_control_ids": []
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 0,
+          "console_error_count": 0,
+          "sanitized_summaries": []
+        }
+      }
+    },
+    {
+      "id": "HW-05",
+      "title": "Worker Probe modal \"Re-probe :8090\" swallows /api/worker/probe HTTP errors and \"Copy Launch Cmd\" leaves clipboard rejection unhandled",
+      "severity": "medium",
+      "section": "dynamic_and_conditional_control_coverage",
+      "secondary_section": "error_surface_fidelity",
+      "surface": "src/client/App.tsx — Worker Probe Modal (\"Re-probe :8090\" & \"Copy Launch Cmd\")",
+      "load_displaced_to": [
+        "verification",
+        "configuration"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "src/client/App.tsx:137-147 (refreshWorkerProbe) catches and ignores all /api/worker/probe errors without updating workerProbe or showing a toast on manual Re-probe clicks (line 1607); sibling \"Copy Launch Cmd\" (lines 1596-1598) chains navigator.clipboard.writeText().then(...) with no .catch(...) handler.",
+      "failure_class": "swallowed_backend_error",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/c4c96c65f62d_27_62",
+        "anchor_hash": "f258a53f0869e6f5",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Re-probe :8090",
+        "style_intent": "primary",
+        "safety_class": "read_only",
+        "wiring_map_entry_found": true,
+        "discovery_path": [
+          "/c60278b643f5_0_0/a83051dfdcfb_2_2/d7db9dd97f79_27_16",
+          "/c60278b643f5_0_0/f32ea4eef345_15_52/c4c96c65f62d_27_62"
+        ]
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "http_rest",
+          "request_count": 1,
+          "expected_target": "GET /api/worker/probe",
+          "observed_target": "GET /api/worker/probe",
+          "http_status": 500,
+          "protocol_error_envelope": true,
+          "status_ok": false,
+          "schema_valid": true,
+          "schema_drift_fields": [],
+          "idempotency_key_present": null,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "bb4291df5ebd446d",
+          "fingerprint_pending": null,
+          "fingerprint_after": "bb4291df5ebd446d",
+          "structural_delta_detected": false,
+          "added_count": 0,
+          "removed_count": 0,
+          "pending_transition_observed": true,
+          "control_disabled_while_pending": true,
+          "terminal_ui_outcome": "no_change",
+          "newly_revealed_control_ids": []
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 0,
+          "console_error_count": 0,
+          "sanitized_summaries": [
+            "ApiError swallowed by empty catch in refreshWorkerProbe"
+          ]
+        }
+      }
+    },
+    {
+      "id": "HW-06",
+      "title": "Studio REST client (api.ts) omits AbortSignal timeouts, leaving bundleBusy / saving / rpgBusy buttons indefinitely disabled on stalled responses",
+      "severity": "medium",
+      "section": "loading_timeout_and_recovery",
+      "surface": "src/client/api.ts & src/client/App.tsx — Export .cwbundle.tgz / Save Changes / Play RPG",
+      "load_displaced_to": [
+        "time",
+        "recovery / undo"
+      ],
+      "evidence_state": "observed",
+      "evidence_summary": "src/client/api.ts:106-130 (requestJson) and binary export fetches (lines 715, 741, 772) pass no AbortSignal.timeout(...); if archive streaming or sidecar startup stalls without closing the socket, bundleBusy/saving/rpgBusy remain true with no client timeout or Cancel request button.",
+      "failure_class": "stuck_pending_spinner",
+      "control_ref": {
+        "node_id": "/c60278b643f5_0_0/f32ea4eef345_15_52/33bc7b84afd9_4_62",
+        "anchor_hash": "11ae0828d813a521",
+        "primitive_role": "BUTTON",
+        "accessible_label": "Download .cwbundle.tgz",
+        "style_intent": "primary",
+        "safety_class": "read_only",
+        "wiring_map_entry_found": true,
+        "discovery_path": [
+          "/c60278b643f5_0_0/a83051dfdcfb_2_2/075979eb6bd5_27_10",
+          "/c60278b643f5_0_0/f32ea4eef345_15_52/33bc7b84afd9_4_62"
+        ]
+      },
+      "receipts": {
+        "network_backend": {
+          "fired": true,
+          "transport": "http_rest",
+          "request_count": 1,
+          "expected_target": "GET /api/projects/:id/bundle",
+          "observed_target": "GET /api/projects/:id/bundle",
+          "http_status": null,
+          "protocol_error_envelope": false,
+          "status_ok": false,
+          "schema_valid": null,
+          "schema_drift_fields": [],
+          "idempotency_key_present": null,
+          "isolation_mode_applied": "route_fulfill_sandbox_fixture"
+        },
+        "websketch_diff": {
+          "fingerprint_before": "4bc94400b1098399",
+          "fingerprint_pending": "bb4291df5ebd446d",
+          "fingerprint_after": "bb4291df5ebd446d",
+          "structural_delta_detected": true,
+          "added_count": 7,
+          "removed_count": 0,
+          "pending_transition_observed": true,
+          "control_disabled_while_pending": true,
+          "terminal_ui_outcome": "stuck_pending",
+          "newly_revealed_control_ids": []
+        },
+        "console_runtime": {
+          "uncaught_exception_count": 0,
+          "unhandled_rejection_count": 0,
+          "console_error_count": 0,
+          "sanitized_summaries": []
+        }
+      }
+    }
+  ],
+  "open_questions": [],
+  "positive_observations": [
+    {
+      "id": "PO-01",
+      "section": "optimistic_ui_and_transactional_honesty",
+      "summary": "PaidSpendModal ($0 Cancel autoFocus) and server-side SpendGuard prevent any optimistic or unconfirmed Genie 4 spend, updating topbar USD/RPD counters strictly from verified server receipts."
+    },
+    {
+      "id": "PO-02",
+      "section": "payload_and_response_schema_parity",
+      "summary": "loadRpgCheckpoint() models HTTP 409 SNAPSHOT_PACK_MISMATCH as a first-class typed union with backupJson and deterministic migrate:true recovery."
+    },
+    {
+      "id": "PO-03",
+      "section": "backend_route_and_action_existence",
+      "summary": "Every client fetch in src/client/api.ts maps 1:1 to a live route in src/server/studio-server.ts with automatic per-boot X-Charter-Token CSRF header attachment."
+    },
+    {
+      "id": "PO-04",
+      "section": "double_submit_and_idempotency",
+      "summary": "Save Changes (saving), Play/Stop RPG (rpgBusy), and .cwbundle / Web Player / Engine Pack exports (bundleBusy) enforce synchronous re-entry guards and disabled button states."
+    },
+    {
+      "id": "PO-05",
+      "section": "dynamic_and_conditional_control_coverage",
+      "summary": "Town Audit modal dynamically links every reachability/license finding to the exact target room and RoomInspector tab via monotonic focus nonces."
+    }
+  ],
+  "exit_criteria_check": {
+    "in_scope_coverage_gte_95pct": true,
+    "coverage_ratio": 1,
+    "zero_unclassified_suspects": true,
+    "destructive_controls_sandboxed": true,
+    "rubric_changes_required_after_pt1": 0
+  }
+}

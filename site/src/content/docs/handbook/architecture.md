@@ -100,13 +100,14 @@ A new audit that needs a custom field declares it in `schemas/finding.extensions
 Each audit catches a different shape of failure with a different evidence model:
 
 - **Cognitive Load** — load displacement under bandwidth constraint *(Frozen v0.2 + Dogfooded once)*
+- **Handler & Backend-Wiring Integrity** *(Frozen v0.1.0; 10-control live HTTP calibration + PT0 on `ai-jam-sessions` Cockpit + PT1 on `charter-worlds` Studio, 2026-12-14)* — causal execution and transactional state-truth via `@mcptoolshop/websketch-ir` structural UI diffing
 - **Low-Vision** *(Pressure-tested v0.1.0; PT0 on MDN ARIA docs, 2026-06-02)* — visual access under real density, not just contrast
 - **Screen Reader Task** *(Pressure-tested v0.1.0; PT0 on react.dev/learn, 2026-06-02)* — task continuity and completion, not just ARIA validity
 - **Color Dependence** *(Pressure-tested v0.1.0; PT0 on microsoft/vscode GitHub Actions, 2026-06-02)* — meaning conveyed only by color, including the contrast-pass / hue-fail boundary
 - **Motor Access** *(Pressure-tested v0.1.0; PT0 on GOV.UK Design System, 2026-06-02)* — interaction cost and error recovery (the exclusion vs cost boundary)
-- Motion Sensitivity (future) — animation, parallax, vestibular triggers
-- AI Trust Surface (future) — source traceability and uncertainty display
+- **AI Trust Surface** *(Pressure-tested v0.1.0; PT0 on Bing SSR + AI-trust docs, 2026-06-14)* — source traceability, calibrated uncertainty, and recovery from AI mistakes
+- **Motion Sensitivity** *(Pressure-tested v0.1.0; PT0 on linear.app, 2026-06-14)* — animation, parallax, `prefers-reduced-motion`, and flash/seizure thresholds
 
 Folding them all into one rubric would collapse distinctions that matter. Each audit answers "what burden does this catch that generic scanners miss?" with a specific answer. They share the severity model, finding format, lifecycle, and schema base — but each owns its own sections.
 
-Audits are added one at a time, with grounding, then pressure-tested when a real target justifies the work. Five audits now share the repo. The 4 new audits authored and pressure-tested 2026-06-02 advance next to **Frozen** state once a second PT runs without rubric change (per [`shared/audit-lifecycle.md`](https://github.com/dogfood-lab/interface-audits/blob/main/shared/audit-lifecycle.md)). PT0 evidence for each lives at `audits/<slug>/evidence/pt0-<target>/`.
+Audits are added one at a time, with grounding, then pressure-tested when a real target justifies the work. Eight audits now share the repo (two **Frozen**, six **Pressure-tested** per [`shared/audit-lifecycle.md`](https://github.com/dogfood-lab/interface-audits/blob/main/shared/audit-lifecycle.md)). Evidence for each lives at `audits/<slug>/evidence/<run-id>/`.

@@ -26,11 +26,18 @@ Each audit must ship four things before it counts:
 
 ## Current audits
 
-| Audit | State | Catches |
-|---|---|---|
-| Cognitive Load | Frozen v0.2 + Dogfooded once | Load displacement, hidden complexity, AI trust burden, state-shift failure |
+| Audit | Prefix | State | Catches |
+|---|---|---|---|
+| Cognitive Load | `CL` | Frozen v0.2 + Dogfooded once | Load displacement, hidden complexity, AI trust burden, state-shift failure |
+| Handler & Backend-Wiring Integrity | `HW` | Frozen v0.1.0 | Dead controls, orphan endpoints, payload drift, swallowed backend errors, false optimistic confirmations, stuck pending spinners, unguarded double-submits (via `@mcptoolshop/websketch-ir`) |
+| Low-Vision | `LV` | Pressure-tested v0.1.0 | Visual access under real density (zoom/reflow, contrast on photos & charts, focus under custom themes, spatial orientation) |
+| Screen Reader Task | `SR` | Pressure-tested v0.1.0 | Task continuity and completion through a screen reader — not just ARIA validity |
+| Color Dependence | `CD` | Pressure-tested v0.1.0 | Meaning conveyed by color alone, including the Contrast-Pass / Hue-Fail boundary |
+| Motor Access | `MA` | Pressure-tested v0.1.0 | Interaction cost for motor-impaired users (keyboard path, target size, drag dependence, timeout, undo) |
+| AI Trust Surface | `AT` | Pressure-tested v0.1.0 | Forced trust, opaque AI behavior, no recovery from AI mistakes, no provenance |
+| Motion Sensitivity | `MO` | Pressure-tested v0.1.0 | Vestibular triggers, animation respect, `prefers-reduced-motion`, flash/seizure thresholds |
 
-Future audits in this family may include Low-Vision, Screen Reader Task, Color Dependence, Motor Access, Motion Sensitivity, and AI Trust Surface. Audits are added one at a time, with evidence, when a real target justifies the work.
+All eight audits in the family are Pressure-tested or Frozen with committed evidence runs. Further audits are added one at a time, with evidence, when a real target justifies the work.
 
 ## Where to go from here
 

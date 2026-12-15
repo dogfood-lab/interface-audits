@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dogfood-lab/interface-audits/audits/handler-wiring/schemas/finding.extensions.json",
+  "title": "Handler & Backend-Wiring Audit — Finding extensions",
+  "description": "Audit-specific extensions to the base finding schema (shared/schemas/finding.base.schema.json) for audits/handler-wiring/ (prefix HW). Standalone-compilable (accepts {} per tests/fuzz.test.mjs); scripts/verify-schemas.mjs enforces failure_class, control_ref, and receipts on every HW-* finding.",
+  "type": "object",
+  "properties": {
+    "failure_class": {
+      "type": "string",
+      "enum": [
+        "dead_control",
+        "unmapped_or_orphan_endpoint",
+        "payload_contract_drift",
+        "swallowed_backend_error",
+        "false_optimistic_confirmation",
+        "stuck_pending_spinner",
+        "unguarded_double_submit"
+      ],
+      "description": "Classifies the causal execution or transactional honesty failure detected by the HW audit."
+    },
+    "control_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node_id",
+        "anchor_hash",
+        "primitive_role",
+        "accessible_label",
+        "safety_class",
+        "wiring_map_entry_found"
+      ],
+      "properties": {
+        "node_id": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{16}|(\\/[0-9a-f]{12}_[0-9]+_[0-9]+)+)$"
+        },
+        "anchor_hash": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+        "primitive_role": { "type": "string" },
+        "accessible_label": { "type": "string" },
+        "style_intent": { "type": "string" },
+        "safety_class": {
+          "type": "string",
+          "enum": ["read_only", "reversible_write", "destructive"]
+        },
+        "wiring_map_entry_found": { "type": "boolean" },
+        "discovery_path": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{16}|(\\/[0-9a-f]{12}_[0-9]+_[0-9]+)+)$"
+          }
+        }
+      }
+    },
+    "receipts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["network_backend", "websketch_diff", "console_runtime"],
+      "properties": {
+        "network_backend": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fired",
+            "request_count",
+            "expected_target",
+            "observed_target",
+            "status_ok",
+            "schema_valid"
+          ],
+          "properties": {
+            "fired": { "type": "boolean" },
+            "transport": { "type": ["string", "null"] },
+            "request_count": { "type": "integer", "minimum": 0 },
+            "expected_target": { "type": ["string", "null"] },
+            "observed_target": { "type": ["string", "null"] },
+            "http_status": { "type": ["integer", "null"] },
+            "protocol_error_envelope": { "type": ["boolean", "null"] },
+            "status_ok": { "type": ["boolean", "null"] },
+            "schema_valid": { "type": ["boolean", "null"] },
+            "schema_drift_fields": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "idempotency_key_present": { "type": ["boolean", "null"] },
+            "isolation_mode_applied": { "type": "string" }
+          }
+        },
+        "websketch_diff": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fingerprint_before",
+            "fingerprint_after",
+            "structural_delta_detected",
+            "pending_transition_observed",
+            "terminal_ui_outcome"
+          ],
+          "properties": {
+            "fingerprint_before": { "type": "string" },
+            "fingerprint_pending": { "type": ["string", "null"] },
+            "fingerprint_after": { "type": "string" },
+            "structural_delta_detected": { "type": "boolean" },
+            "added_count": { "type": "integer", "minimum": 0 },
+            "removed_count": { "type": "integer", "minimum": 0 },
+            "pending_transition_observed": { "type": "boolean" },
+            "control_disabled_while_pending": { "type": "boolean" },
+            "terminal_ui_outcome": {
+              "type": "string",
+              "enum": [
+                "no_change",
+                "success_confirmation",
+                "error_surface_rendered",
+                "stuck_pending",
+                "disclosure_opened",
+                "validation_blocked",
+                "optimistic_rolled_back"
+              ]
+            },
+            "newly_revealed_control_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^([0-9a-f]{16}|(\\/[0-9a-f]{12}_[0-9]+_[0-9]+)+)$"
+              }
+            }
+          }
+        },
+        "console_runtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "uncaught_exception_count",
+            "unhandled_rejection_count",
+            "console_error_count",
+            "sanitized_summaries"
+          ],
+          "properties": {
+            "uncaught_exception_count": { "type": "integer", "minimum": 0 },
+            "unhandled_rejection_count": { "type": "integer", "minimum": 0 },
+            "console_error_count": { "type": "integer", "minimum": 0 },
+            "sanitized_summaries": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Error type and message summary only; raw stack traces and local file paths stripped per SECURITY.md."
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "CoverageLedger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "initial_mapped_controls",
+        "dynamically_discovered_controls",
+        "total_in_scope_controls",
+        "exempt_out_of_origin_controls",
+        "tested_controls",
+        "coverage_ratio",
+        "entries"
+      ],
+      "properties": {
+        "initial_mapped_controls": { "type": "integer", "minimum": 0 },
+        "dynamically_discovered_controls": { "type": "integer", "minimum": 0 },
+        "total_in_scope_controls": { "type": "integer", "minimum": 0 },
+        "exempt_out_of_origin_controls": { "type": "integer", "minimum": 0 },
+        "tested_controls": { "type": "integer", "minimum": 0 },
+        "coverage_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "node_id",
+              "primitive_role",
+              "accessible_label",
+              "actuation_status",
+              "verdict"
+            ],
+            "properties": {
+              "node_id": {
+                "type": "string",
+                "pattern": "^([0-9a-f]{16}|(\\/[0-9a-f]{12}_[0-9]+_[0-9]+)+)$"
+              },
+              "primitive_role": { "type": "string" },
+              "accessible_label": { "type": "string" },
+              "safety_class": { "type": "string" },
+              "isolation_mode": { "type": "string" },
+              "actuation_status": {
+                "type": "string",
+                "enum": ["tested", "exempt_external", "unreachable_open_question"]
+              },
+              "verdict": {
+                "type": "string",
+                "enum": ["pass", "fail", "warn", "open_question"]
+              },
+              "finding_ids": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^HW-[0-9]{2,3}$" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
