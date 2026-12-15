@@ -435,4 +435,4 @@ The skill that runs this audit lives at [`skill/SKILL.md`](skill/SKILL.md). It w
 
 ---
 
-*v0.1 — Draft. Rubric authored via study-swarm (research-grounded); not yet pressure-tested. PT0 target shortlist in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md). The boundary with the Cognitive Load audit's Section 1 is resolved by reference-and-extend (see boundary note). The `simple_mode_removes_power`-analogue for this domain — a mobile / simplified mode that drops a capability low-vision users need — is a candidate to calibrate at first pressure test. See [`CHANGELOG.md`](CHANGELOG.md).*
+*v0.1.0 — Pressure-tested (2026-06-02, PT0 on MDN ARIA docs in [`evidence/pt0-mdn-aria/`](evidence/pt0-mdn-aria/); rubric unchanged). Grounded in 25 externally verified empirical findings. The boundary with the Cognitive Load audit's Section 1 is resolved by reference-and-extend (see boundary note). Next transition (`Pressure-tested -> Frozen`) awaits a live browser-zoom + `forced-colors` PT1 on a second target. See [`CHANGELOG.md`](CHANGELOG.md).*

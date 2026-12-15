@@ -275,7 +275,7 @@ Simulation is appropriate for triage and severity ranking, because simulated-CVD
 
 This two-tier rule is the analog of the Cognitive Load Audit's evidence discipline, specialised for the simulation/real-user gap unique to CVD.
 
-**Standards / research anchors.** Jamil & Denes 2024 (simulation valid for screenshots, not real-user task performance) [F17]; DaltonLens 2023 (tool qualification) [F16]; Lillo et al. 2014 (approved tools) [F14].
+**Standards / research anchors.** Jamil & Denes 2024 (simulation valid for screenshots, not real-user task performance) [F17]; DaltonLens 2021 (tool qualification) [F16]; Lillo et al. 2014 (approved tools) [F14].
 
 **Automation.** No. Process gate.
 
@@ -383,4 +383,4 @@ The skill that runs this audit lives at [`skill/SKILL.md`](skill/SKILL.md). It w
 
 ---
 
-*Draft — rubric authored 2026-06-02 (study-swarm, research-grounded). Not yet pressure-tested. The PT0 shortlist of calibration targets is in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md). The first pressure test calibrates Section 1 (chart encoding) and the Section 4 methods gate against a real target; the Contrast-Pass / Hue-Fail boundary rule is the specific behavior PT0 must exercise. See [`CHANGELOG.md`](CHANGELOG.md).*
+*v0.1.0 — Pressure-tested (2026-06-02, PT0 on `microsoft/vscode` GitHub Actions in [`evidence/pt0-vscode-actions/`](evidence/pt0-vscode-actions/); rubric unchanged). Grounded in 18 externally verified CVD & WCAG findings. Next transition (`Pressure-tested -> Frozen`) awaits a live session with a qualified physiological CVD simulator on a chart-rich target to exercise Section 1 and the Section 4 methods gate end-to-end. See [`CHANGELOG.md`](CHANGELOG.md).*

@@ -1,8 +1,8 @@
 # Scorecard
 
-**Repo:** `dogfood-lab/interface-audits`
-**Date:** 2026-05-12
-**Type tags:** `[all]` (markdown library with verify tooling). Tags `[npm]`, `[cli]`, `[mcp]`, `[vsix]`, `[desktop]` apply prospectively when those surfaces ship; see SHIP_GATE.md "Future applicability."
+**Repo:** `dogfood-lab/interface-audits` (`@dogfood-lab/interface-audits`)
+**Initial Baseline Date:** 2026-05-12 · **Latest Refresh:** 2026-12-15 (`v0.4.x`)
+**Type tags:** `[all]` `[npm]` (published audit rubric/skill/schema/evidence package with local verify tooling). Tags `[cli]`, `[mcp]`, `[vsix]`, `[desktop]` apply prospectively when standalone runner binaries ship; see `SHIP_GATE.md` "Future applicability."
 
 ## Pre-Remediation Assessment (initial Stage 2 push, before full treatment)
 
@@ -50,11 +50,13 @@ After full treatment (Phases 0–7):
 | E. Identity (soft) | 1/10 | 9/10 | Logo, badges, landing page, handbook, GitHub topics + homepage all in place. 1 point short until translations land. |
 | **Overall** | **15/50** | **44/50** | Treated. Translations and CLI/MCP follow-on items are the remaining headroom. |
 
-## Notes on the score
+## Current Assessment (`v0.4.x`, 2026-12-15)
 
-This is honest, not flattering. A 50/50 would require:
-- A runner CLI (or MCP server) with `--help`, exit codes, logging levels, structured errors, safety flags
-- Publishing at least one runner package on npm (which removes the `"private": true`)
-- Translations completed (`npm run` cannot run them; user runs locally via polyglot-mcp / TranslateGemma)
-
-None of those are blockers for v0.1.0 of the audit library itself. The audit is a contract + skill + evidence package, and at 44/50 it ships clean. The remaining 6 points are about extending the package surface, not fixing what's here.
+| Category | `v0.1.0` | `v0.4.x` | What advanced |
+|----------|----------|----------|---------------|
+| A. Security | 9/10 | 9/10 | Replaced bouncing `noreply` email with GitHub Private Vulnerability Reporting, added indirect prompt-injection & destructive-control sandbox boundaries, documented npm OIDC provenance verification (`npm audit signatures`), and scrubbed legacy machine paths from `original_rubric_note`. |
+| B. Error Handling | 8/10 | 9/10 | Upgraded `verify-schemas.mjs` to enforce `8/8` per-audit `finding.extensions.json` schemas, unique `audit_prefix` headers, section-key membership, and exact `summary` count math across all 13 scorecards, backed by `fast-check` fuzzing and the 10-control live `node:http` + `@mcptoolshop/websketch-ir` calibration harness. |
+| C. Operator Docs | 9/10 | 9/10 | Synchronized all 8 audit `README.md`, `RUBRIC.md`, `SKILL.md`, and `CHANGELOG.md` files (eliminating stale `Draft` body copy, fixing `font_and_spacing` / `interaction_cost_class` / relative path drift) and updated the 7-page Starlight handbook. |
+| D. Shipping Hygiene | 9/10 | 10/10 | Published `@dogfood-lab/interface-audits` on npm via Trusted Publishing (OIDC + Sigstore Rekor provenance) with explicit `"files"` whitelist, automated `verify.yml` + `CodeQL` + `Scorecard` + `Dependabot`, and `0` npm audit vulnerabilities. |
+| E. Identity (soft) | 9/10 | 10/10 | OpenSSF Best Practices badge (`#17844`), Scorecard badge, live GitHub Pages landing page + Starlight handbook, and 8-language README support. |
+| **Overall** | **44/50** | **47/50** | Remaining 3 points are reserved exclusively for future dedicated runner CLI / MCP server binaries (`ROADMAP.md` TL-1 / TL-2). |

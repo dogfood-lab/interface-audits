@@ -3,7 +3,7 @@
   "audit_label": "PT2 — documentation fallback (not full PT2)",
   "rubric_version": "v0.2 (frozen 2026-05-12)",
   "rubric_path": "../../RUBRIC.md",
-  "original_rubric_note": "Produced before monorepo migration, when the rubric lived at E:/AI/cognitive-load-audit/cognitive-load-audit.md.",
+  "original_rubric_note": "Produced before monorepo migration, when the rubric lived at <pre-monorepo>/cognitive-load-audit/cognitive-load-audit.md.",
   "evidence_mode": {
     "class": "documentation_fallback",
     "live_session": false,
@@ -70,7 +70,7 @@
     "power_preservation": {
       "status": "fail",
       "finding_ids": ["CL-15", "CL-16", "CL-17", "CL-19", "CL-20"],
-      "notes": "Four Highs (CL-15 Folder-tab Hidden, CL-16 Tell-Me-only Hidden, CL-17 ...-overflow Hidden, CL-19 reduced-shape customization Hidden) + one Medium (CL-20 reference-guide meta-evidence). Three Highs trigger Section Fail. **No Critical, no Removed observations.** Section 5 fails on hidden-load accumulation, not on power removal. Earlier draft of PT2 produced CL-15 and CL-19 as Removed findings; honest reading of Microsoft's docs reclassifies both to Hidden — capability preserved via alternate paths."
+      "notes": "Three Highs (CL-15 Folder-tab Hidden, CL-16 Tell-Me-only Hidden, CL-17 ...-overflow Hidden) + two Mediums (CL-19 reduced-shape customization Hidden, CL-20 reference-guide meta-evidence). Three Highs trigger Section Fail. **No Critical, no Removed observations.** Section 5 fails on hidden-load accumulation, not on power removal. Earlier draft of PT2 produced CL-15 and CL-19 as Removed findings; honest reading of Microsoft's docs reclassifies both to Hidden — capability preserved via alternate paths."
     },
     "configuration_cost": {
       "status": "warn",
@@ -87,8 +87,8 @@
   "summary": {
     "overall_status": "fail",
     "critical_count": 0,
-    "high_count": 4,
-    "medium_count": 2,
+    "high_count": 3,
+    "medium_count": 3,
     "low_count": 0,
     "open_question_count": 4,
     "sections_passed": 2,

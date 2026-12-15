@@ -23,8 +23,8 @@
       }
     },
     "contrast_pass_hue_fail": {
-      "type": "boolean",
-      "description": "True when the color pair passes WCAG 1.4.3 luminance contrast yet the distinction collapses under CVD simulation (the boundary case this audit exists to catch). Findings with this set true are the ones generic contrast scanners cannot detect."
+      "type": ["boolean", "null"],
+      "description": "True when the color pair passes WCAG 1.4.3 luminance contrast yet the distinction collapses under CVD simulation (the boundary case this audit exists to catch). Null or omitted for process/configuration findings with no color pair. Findings with this set true are the ones generic contrast scanners cannot detect."
     },
     "simulation_confirmation": {
       "type": "string",

@@ -62,7 +62,7 @@ Write all three under `evidence/<run-id>/` where `run-id` is a short slug for th
 ```json
 {
   "audit_id": "ma-YYYYMMDD-{run-id}",
-  "rubric_version": "v0.1 (Draft)",
+  "rubric_version": "v0.1.0",
   "rubric_path": "../../RUBRIC.md",
   "target": {
     "type": "url|screenshot|component_code|app_flow_description|product_surface_notes",
@@ -108,7 +108,7 @@ Write all three under `evidence/<run-id>/` where `run-id` is a short slug for th
       "misactivation_no_recovery": null
     }
   },
-  "findings": [ /* full finding objects: id, severity, section, surface, load_displaced_to (shared enum), evidence_state, evidence_summary. May include the optional motor_access field from finding.extensions.json. */ ],
+  "findings": [ /* full finding objects: id, severity, section, surface, load_displaced_to (shared enum), evidence_state, evidence_summary. May include the optional interaction_cost_class field from finding.extensions.json. */ ],
   "open_questions": [ /* { id, section, summary, resolution_path } */ ],
   "positive_observations": [ /* { id, section, summary } */ ],
   "exit_criteria_check": { /* see below */ }
@@ -186,13 +186,13 @@ Record in the scorecard's `hard_failure_patterns_validated` block which patterns
 ## Where to file each output
 
 ```
-motor-access/
-├── RUBRIC.md          # canonical rubric
+audits/motor-access/
+├── RUBRIC.md                        # canonical rubric
 ├── skill/
 │   └── SKILL.md                     # this file
 └── evidence/
-    ├── PT0-candidates.md            # PT0 target shortlist
-    └── pt0/                         # one folder per pressure test (created on first run)
+    ├── PT0-candidates.md            # pre-PT0 target shortlist
+    └── <run-id>/                    # one folder per pressure test or dogfood run
         ├── motor-access-findings.md
         ├── motor-access-scorecard.json
         ├── remediation-priority-list.md

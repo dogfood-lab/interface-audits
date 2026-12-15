@@ -1,8 +1,8 @@
 # PT0 candidate shortlist — Screen Reader Task Audit
 
-This file is the pre-run target shortlist for the **first pressure test (PT0)** of the Screen Reader Task Audit. It is **candidates, not a completed run** — there is no PT0 evidence yet, and this audit is in `Draft` state.
+This file is the pre-run target shortlist authored ahead of the **first pressure test (PT0)** of the Screen Reader Task Audit (since completed in [`pt0-react-dev-learn/`](pt0-react-dev-learn/), moving the audit from `Draft` to `Pressure-tested v0.1.0`).
 
-PT0's job (per `../../shared/pressure-test-protocol.md`): does the rubric survive contact with a real task on real AT/browser pairs, and does it produce honest task-completion findings without inventing drama or over-firing on mere ARIA-validity noise? PT0 may revise the rubric; the revision (if any) earns the move from Draft → Pressure-tested, and a later non-revising PT earns Frozen.
+PT0's job (per [`../../../shared/pressure-test-protocol.md`](../../../shared/pressure-test-protocol.md)): does the rubric survive contact with a real task on real AT/browser pairs, and does it produce honest task-completion findings without inventing drama or over-firing on mere ARIA-validity noise? PT0 may revise the rubric; the revision (if any) earns the move from Draft → Pressure-tested, and a later non-revising PT earns Frozen.
 
 The discriminating question for *every* candidate: it must be a target where the ARIA likely passes a scanner **but the task can still fail** — otherwise PT0 is just re-running axe and learns nothing about what this audit adds.
 
@@ -22,7 +22,7 @@ Ranked by how cleanly each exercises the four hard-failure patterns the rubric c
 
 **Calibration value.** If the audit can distinguish a *valid-but-silent* route change (High) from a *managed* one (Pass), and can catch a submit that completes for sighted users but is unannounced for AT, PT0 has proven the audit's core claim. **Reproducible** on NVDA+Firefox and JAWS+Chrome without auth. Pick one real public SPA flow; do not audit a page, audit the task "complete and submit the form."
 
-**Risk to watch.** Over-firing: a route change that *does* announce correctly must score Pass, not a manufactured finding. Apply the `Inferred`/reclassification discipline from `../../shared/pressure-test-protocol.md`.
+**Risk to watch.** Over-firing: a route change that *does* announce correctly must score Pass, not a manufactured finding. Apply the `Inferred`/reclassification discipline from [`../../../shared/pressure-test-protocol.md`](../../../shared/pressure-test-protocol.md).
 
 ### 2. A public search-results surface with live-region result counts — e.g. a documentation site search, a library/catalog search, or a store search with "N results" status
 
@@ -69,5 +69,5 @@ PT0 is complete when the run in `evidence/<pt0-id>/` produces all three output f
 - At least one of the four hard-failure patterns is exercised and recorded `true`/`false`/`null` in the scorecard's `hard_failure_patterns_validated` block.
 - Every attribute-dependent finding (live region, `aria-errormessage`/`aria-describedby`, `aria-modal`) verifies **announced behavior at runtime**, or is marked Inferred/Open question — a scanner "present" reading does not close it.
 - Evidence gaps are preserved as open questions, not laundered into Observed findings.
-- The reclassification trail (any finding that started conservative and was confirmed or downgraded on second pass) is recorded in the findings file's auditor-notes section, per `../../shared/pressure-test-protocol.md`.
+- The reclassification trail (any finding that started conservative and was confirmed or downgraded on second pass) is recorded in the findings file's auditor-notes section, per [`../../../shared/pressure-test-protocol.md`](../../../shared/pressure-test-protocol.md).
 - If PT0 reveals a missing rubric section or a needed severity refinement, it is logged as a `0.2` candidate in [`../CHANGELOG.md`](../CHANGELOG.md) and the rubric is revised — moving the audit from Draft → Pressure-tested. If PT0 needs **no** rubric change, the next non-revising PT earns Frozen.

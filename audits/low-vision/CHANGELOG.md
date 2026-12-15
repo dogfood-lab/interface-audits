@@ -2,7 +2,7 @@
 
 All notable changes to the **Low-Vision Audit** rubric and skill.
 
-This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Rubric versions are independent of the monorepo version. The current rubric is a Draft (`0.1.0`, unreleased — not yet pressure-tested).
+This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Rubric versions are independent of the monorepo version. The current rubric is **Pressure-tested** (`0.1.0` — PT0 completed 2026-06-02 with zero rubric changes).
 
 The rubric ([`RUBRIC.md`](RUBRIC.md)) is canonical. The skill ([`skill/SKILL.md`](skill/SKILL.md)) follows. Pressure-test evidence under `evidence/<run-id>/` is frozen against the rubric version it ran on and is not rewritten when the rubric advances.
 
@@ -14,7 +14,7 @@ The rubric ([`RUBRIC.md`](RUBRIC.md)) is canonical. The skill ([`skill/SKILL.md`
 
 **Run:** [`evidence/pt0-mdn-aria/`](evidence/pt0-mdn-aria/) · `lv-20260602-mdn-aria-pt0` · target: `https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA` · Path 2 / WebFetch DOM-fallback (no live browser, no zoom interaction, no Windows High Contrast Mode). All findings Inferred; raw HTML (170 KB) and all seven MDN Yari CSS files fetched and analyzed statically.
 
-**Findings:** 10 (Critical 2 · High 4 · Medium 3 · Low 0) + 5 open questions. Sections: 1 pass, 5 warn, **2 fail** (`focus_visibility`, `mode_switching`).
+**Findings:** 10 (Critical 2 · High 4 · Medium 4 · Low 0) + 5 open questions. Sections: 1 pass, 5 warn, **2 fail** (`focus_visibility`, `mode_switching`).
 
 **Headline finding (single root cause for both Criticals):** **zero `forced-colors` media queries anywhere in MDN Yari CSS**. The canonical web-docs site that low-vision users actually read for hours ships custom interactive-state CSS but never adapts to Windows High Contrast Mode. LV-05 (Section 2) and LV-08 (Section 5) are the same root cause cross-listed; one fix — a `@media (forced-colors: active)` block on every interactive-element selector — addresses both.
 

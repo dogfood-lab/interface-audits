@@ -21,7 +21,7 @@ This threshold has held up across three pressure tests + one dogfood run on the 
 
 - PT0 (claude.ai): Section 3 Fail on one Critical, Section 4 Fail on one Critical — both fired correctly
 - PT1 (GitHub): Section 5 Warn on 1 High + 3 Medium — correctly held below threshold
-- PT2 (Outlook doc-fallback): Section 5 Fail on 4 Highs after honest reclassification — correctly fired on accumulated Hidden findings
+- PT2 (Outlook doc-fallback): Section 5 Fail on 3 Highs after honest reclassification — correctly fired on accumulated Hidden findings
 - Dogfood 1 (research-os): Overall Warn, no section Fail — correctly identified a healthy target
 
 ## Audit-specific preconditions

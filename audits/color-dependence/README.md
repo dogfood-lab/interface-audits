@@ -14,11 +14,23 @@ The audit's law:
 
 > A product may use color to carry meaning only when that meaning survives the loss of hue. Any status, value, mode, or signal that exists *only* as a difference in color — and collapses for a color-vision-deficient user even after the contrast check passes — is not communicated. It is **communicated to some users and withheld from others**.
 
+## Sections
+
+| # | Key | What it checks |
+|---|---|---|
+| 0 | `color_only_conveyance` | Status badges, indicators, and links distinguished solely by hue (including Contrast-Pass / Hue-Fail pairs) |
+| 1 | `chart_graph_encoding` | Data series, colormaps, and legends relying on hue alone or >8 color-only categories |
+| 2 | `form_validation` | Required-field and validation-error states signaled solely by border/text hue |
+| 3 | `mode_state_indication` | Active tabs, toggles, or operational modes communicated solely by color shifts |
+| 4 | `cvd_simulation` | Methods gate: physiological CVD model (Brettel/Viénot/Machado) + sRGB-to-linear decode qualification |
+| 5 | `configuration_cost` | Reachability and genuine effectiveness (non-confusion axis + non-color cues) of color-blind modes |
+| 6 | `evidence` | Dense meaningful state + two-tier BLOCK rule (CVD-tester confirmation required for BLOCK) |
+
 ## State
 
-**Draft — rubric authored, not yet pressure-tested.** The rubric ([`RUBRIC.md`](RUBRIC.md)) is written and research-grounded, but no pressure test has run against a real target yet. Per the lifecycle, a Draft audit is not listed in the root README's "Current audits" table and makes no Frozen / Dogfooded claim. See [`../../shared/audit-lifecycle.md`](../../shared/audit-lifecycle.md) for the state machine.
+**Pressure-tested v0.1.0.** One pressure test completed ([`evidence/pt0-vscode-actions/`](evidence/pt0-vscode-actions/), 2026-06-02) against `microsoft/vscode` GitHub Actions; the rubric required zero edits and caught direct first-party Contrast-Pass / Hue-Fail evidence via Primer's `light-protanopia-deuteranopia` token swap. Revision candidates (`RC-CD-01`..`03`) are parked in [`CHANGELOG.md`](CHANGELOG.md) pending a live-simulator PT1.
 
-The PT0 calibration-target shortlist is in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md).
+The pre-run PT0 calibration-target shortlist is preserved in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md).
 
 ## Files
 
@@ -26,13 +38,19 @@ The PT0 calibration-target shortlist is in [`evidence/PT0-candidates.md`](eviden
 |---|---|
 | [`RUBRIC.md`](RUBRIC.md) | Canonical audit doctrine — 7 sections, the Color Dependence Law, the Contrast-Pass / Hue-Fail boundary rule, the Section 4 methods gate, research grounding |
 | [`skill/SKILL.md`](skill/SKILL.md) | Executable skill that runs the audit |
-| [`schemas/finding.extensions.json`](schemas/finding.extensions.json) | Color-dependence-specific extension to the base finding schema |
+| [`schemas/finding.extensions.json`](schemas/finding.extensions.json) | Color-dependence-specific extension to the base finding schema (`cvd_class_affected`, `contrast_pass_hue_fail`, `simulation_confirmation`) |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history and pending changes |
-| [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md) | Ranked PT0 calibration-target shortlist (candidates, not completed runs) |
+| [`evidence/`](evidence/) | Completed pressure-test evidence (`pt0-vscode-actions/`) and pre-PT0 shortlist (`PT0-candidates.md`) |
+
+## Evidence
+
+| Run | Type | Target | Outcome |
+|---|---|---|---|
+| [`pt0-vscode-actions/`](evidence/pt0-vscode-actions/) | Pressure test (Path 2 DOM/tokens) | `github.com/microsoft/vscode/actions` | 10 findings (1 Critical, 4 High, 5 Medium) + 5 open questions + 4 positive observations; 3/5 hard-failure patterns exercised incl. direct Contrast-Pass / Hue-Fail confirmation; rubric unchanged |
 
 ## Research grounding
 
-The rubric is grounded in 19 verified findings from the CVD and WCAG literature — population prevalence (Birch 2012; Almustanyir 2025; Hofmann & Palczewski 2015), the scanner gap (W3C SC 1.4.1; SC 1.4.3), chart-encoding failure rates (Angerbauer 2022; Crameri 2020; Nuñez 2018; Tseng 2023; Guha 2022; Wong 2011), the luminance-vs-hue independence that justifies the boundary rule (Sajek 2025; Machado 2009), and the simulation-tooling pitfalls that drive the methods gate (Lillo 2014; DaltonLens 2023; Jamil 2024). Each finding is cited inline in [`RUBRIC.md`](RUBRIC.md) under "Research grounding" and connected to the section, question, or severity rule it justifies.
+The rubric is grounded in 18 externally verified findings from the CVD and WCAG literature — population prevalence (Birch 2012; Almustanyir 2025; Hofmann & Palczewski 2015), the scanner gap (W3C SC 1.4.1; SC 1.4.3), chart-encoding failure rates (Angerbauer 2022; Crameri 2020; Nuñez 2018; Tseng 2023; Guha 2022; Wong 2011), the luminance-vs-hue independence that justifies the boundary rule (Machado 2009), and the simulation-tooling pitfalls that drive the methods gate (Lillo 2014; DaltonLens 2021; Jamil & Denes 2024). Each finding is cited inline in [`RUBRIC.md`](RUBRIC.md) under "Research grounding" and connected to the section, question, or severity rule it justifies.
 
 ## Hard-failure patterns this audit detects
 
@@ -42,7 +60,7 @@ The rubric is grounded in 19 verified findings from the CVD and WCAG literature 
 4. **Mode/state indicated only by color** (Section 3) — active tab, edit/view, record/live shown only as a color change.
 5. **The Contrast-Pass / Hue-Fail trap** (every section) — a color pair passes WCAG 1.4.3 luminance contrast yet collapses to one perceived hue under protan/deutan simulation. This is the failure scanners cannot see and the reason the audit exists.
 
-These are the patterns PT0 is meant to exercise. None has been pressure-tested yet — this is a Draft. See [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md) for the candidate targets.
+Three of the five patterns (`status_color_only`, `form_error_hue_only`, `contrast_pass_hue_fail`) were exercised in PT0 ([`evidence/pt0-vscode-actions/`](evidence/pt0-vscode-actions/)); `chart_unreadable_without_color` and live `mode_state_hue_only` remain queued for PT1.
 
 ## How to invoke
 

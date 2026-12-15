@@ -198,6 +198,81 @@ describe('Schema validator property-based fuzz tests', async () => {
     }
   });
 
+  it('enforces 8/8 extension schemas, audit_prefix match, section membership, and summary count parity', () => {
+    assert.equal(validators.prefixCollisionErrors.length, 0);
+    assert.equal(validators.auditPrefixesBySlug.size, 8);
+
+    const baseDoc = {
+      audit_id: 'cd-20261215-unit',
+      rubric_version: 'v0.1.0',
+      target: { type: 'url', value: 'https://example.com' },
+      context: { user_type: 'developer', task: 'check status' },
+      sections: {
+        color_only_conveyance: { status: 'warn', finding_ids: ['CD-01'] },
+        evidence: { status: 'pass', finding_ids: [] },
+      },
+      summary: {
+        overall_status: 'warn',
+        critical_count: 0,
+        high_count: 1,
+        medium_count: 0,
+        low_count: 0,
+        sections_passed: 1,
+        sections_warned: 1,
+        sections_failed: 0,
+      },
+      findings: [
+        {
+          id: 'CD-01',
+          title: 'Status dot relies on hue only',
+          severity: 'high',
+          section: 'color_only_conveyance',
+          surface: 'run table',
+          load_displaced_to: ['visual decoding'],
+          evidence_state: 'observed',
+          contrast_pass_hue_fail: null,
+        },
+      ],
+    };
+
+    const okRes = validateScorecardDocument(baseDoc, validators, { auditSlug: 'color-dependence' });
+    assert.equal(okRes.ok, true, JSON.stringify(okRes));
+
+    // Wrong audit prefix (LV-01 inside color-dependence)
+    const badPrefix = structuredClone(baseDoc);
+    badPrefix.findings[0].id = 'LV-01';
+    const rPrefix = validateScorecardDocument(badPrefix, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rPrefix.ok, false);
+    assert.ok(rPrefix.findingErrors[0].errors.some((e) => e.includes("audit prefix 'CD-'")));
+
+    // Invalid extension field value (contrast_pass_hue_fail string instead of boolean|null)
+    const badExt = structuredClone(baseDoc);
+    badExt.findings[0].contrast_pass_hue_fail = 'not-a-boolean';
+    const rExt = validateScorecardDocument(badExt, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rExt.ok, false);
+
+    // Unknown section key on finding
+    const badSec = structuredClone(baseDoc);
+    badSec.findings[0].section = 'nonexistent_section';
+    const rSec = validateScorecardDocument(badSec, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rSec.ok, false);
+    assert.ok(rSec.findingErrors[0].errors.some((e) => e.includes('not present in scorecard.sections')));
+
+    // Mismatched summary severity count
+    const badCount = structuredClone(baseDoc);
+    badCount.summary.high_count = 2;
+    const rCount = validateScorecardDocument(badCount, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rCount.ok, false);
+    assert.ok(rCount.scorecardErrors.some((e) => e.includes('/summary/high_count')));
+
+    // Mismatched summary section status count
+    const badSecCount = structuredClone(baseDoc);
+    badSecCount.summary.sections_warned = 0;
+    const rSecCount = validateScorecardDocument(badSecCount, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rSecCount.ok, false);
+    assert.ok(rSecCount.scorecardErrors.some((e) => e.includes('/summary/sections_warned')));
+  });
+
   it('validates arbitrary MappedControl documents against control-wiring-map.schema.json', () => {
     const hex16Arb = fc
       .array(fc.constantFrom(...'0123456789abcdef'), { minLength: 16, maxLength: 16 })

@@ -3,7 +3,7 @@
   "audit_label": "Dogfood Run 1 — research-os handbook (the user's own tool)",
   "rubric_version": "v0.2 (frozen 2026-05-12)",
   "rubric_path": "../../RUBRIC.md",
-  "original_rubric_note": "Produced before monorepo migration, when the rubric lived at E:/AI/cognitive-load-audit/cognitive-load-audit.md.",
+  "original_rubric_note": "Produced before monorepo migration, when the rubric lived at <pre-monorepo>/cognitive-load-audit/cognitive-load-audit.md.",
   "intent": "Apply v0.2 against a real surface the user controls. NOT for rubric revision. Findings must be actionable.",
   "target": {
     "type": "url",

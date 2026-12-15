@@ -60,7 +60,7 @@ Write all three under `evidence/<pt-id>/` where `pt-id` is a short slug for the 
 ```json
 {
   "audit_id": "cla-YYYYMMDD-{slug}",
-  "rubric_version": "v0.1",
+  "rubric_version": "v0.2 (frozen 2026-05-12)",
   "rubric_path": "../../RUBRIC.md",
   "target": {
     "type": "url|screenshot|component_code|app_flow|notes",
@@ -167,16 +167,16 @@ Record in the scorecard's `hard_failure_patterns_validated` block which patterns
 ## Where to file each output
 
 ```
-cognitive-load-audit/
-├── RUBRIC.md          # canonical rubric
+audits/cognitive-load/
+├── RUBRIC.md                        # canonical rubric
 ├── skill/
 │   └── SKILL.md                     # this file
 └── evidence/
-    └── pt0/                         # one folder per pressure test
+    └── <run-id>/                    # one folder per pressure test or dogfood run
         ├── cognitive-load-findings.md
         ├── cognitive-load-scorecard.json
         ├── remediation-priority-list.md
-        └── *.jpeg                   # screenshots
+        └── *.jpeg / *.png           # screenshots
 ```
 
 End of skill spec.

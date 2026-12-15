@@ -2,7 +2,7 @@
 
 All notable changes to the **Screen Reader Task Audit** rubric and skill.
 
-This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Rubric versions are independent of the monorepo version. The current rubric is `0.1.0` and is in **Draft** state — authored but not yet pressure-tested.
+This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Rubric versions are independent of the monorepo version. The current rubric is **Pressure-tested** (`0.1.0` — PT0 completed 2026-06-02 with zero rubric changes).
 
 The rubric ([`RUBRIC.md`](RUBRIC.md)) is canonical. The skill ([`skill/SKILL.md`](skill/SKILL.md)) follows. Pressure-test evidence under `evidence/<run-id>/` will be frozen against the rubric version it ran on and is not rewritten when the rubric advances.
 
@@ -14,7 +14,7 @@ The rubric ([`RUBRIC.md`](RUBRIC.md)) is canonical. The skill ([`skill/SKILL.md`
 
 **Run:** [`evidence/pt0-react-dev-learn/`](evidence/pt0-react-dev-learn/) · `sr-20260602-react-dev-learn-pt0` · target: `https://react.dev/learn` · Path 2 (WebFetch + GitHub-API source analysis; no live AT). All findings Inferred from markup / ARIA / framework analysis; `at_browser_pairs` set to `["inferred-from-DOM"]`.
 
-**Findings:** 13 (Critical 2 · High 5 · Medium 4 · Low 1) + 5 open questions. Sections: 0 pass, 6 warn, **2 fail** (`dynamic_update_handling`, `error_recovery`).
+**Findings:** 13 (Critical 2 · High 6 · Medium 4 · Low 1) + 5 open questions. Sections: 0 pass, 6 warn, **2 fail** (`dynamic_update_handling`, `error_recovery`).
 
 **Headline finding (single root cause for both Criticals):** **the Sandpack live-code preview's error state has no `aria-live` region**. SR-08 (Section 3) and SR-10 (Section 4) are the same root cause cross-listed — when a code edit raises a runtime error, the rendered output silently changes; a screen reader user has no signal anything went wrong (the NKWYDK pattern, Bigham et al. 2017 — F13 in the rubric). One fix — wrap Sandpack's error pane in an `aria-live="polite"` region with `role="status"` — closes both. Five remaining open questions require live NVDA+Firefox and VoiceOver+Safari to resolve.
 
@@ -41,9 +41,9 @@ Two-stage citation hardening per the research-grounded-advisor protocol (Step 4)
 - Standalone `skill/SKILL.md` split from the rubric. Rubric is canonical; skill follows.
 - PT0 candidate shortlist authored at [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md).
 
-### Pending — to resolve at PT0 and beyond
+### Pending — to resolve at PT1 and beyond
 
-- **No evidence yet.** This audit is Draft. It has not been pressure-tested, dogfooded, or frozen. The four hard-failure patterns (passes-axe-cannot-submit, view-changed-SR-left-behind, dynamic-update-never-announced, cannot-tell-failure-from-not-found) are uncalibrated until a live PT exercises them.
+- **Live-AT PT1 (`Pressure-tested -> Frozen`).** PT0 ran via Path 2 DOM/source analysis (`react.dev/learn`); a second pressure test with live NVDA+Firefox and VoiceOver+Safari sessions that requires zero rubric edits freezes `0.1.0` and resolves the `view_changed_sr_left_behind` runtime announcement check.
 - **Mobile coverage is thinner than web.** Per Mateus et al. 2021 the scanner gap is larger on mobile and the relevant findings (modal open/close focus, custom-gesture alternatives, dynamic-content notifications) are user-testing-only. A mobile PT (VoiceOver iOS / TalkBack) is wanted but not yet planned.
 - **Section overlaps with cognitive-load and the future Low-Vision audit** (Configuration cost; Evidence process gate). Whether to reference vs duplicate is deferred to the first cross-audit review, mirroring the Low-Vision Section 1 decision parked in `../../ROADMAP.md`.
 

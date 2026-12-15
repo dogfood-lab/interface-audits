@@ -58,7 +58,7 @@ outputs:
   - remediation-priority-list.md      # findings ordered by severity × leverage
 ```
 
-Write all three under `evidence/<run-id>/` where `run-id` is a short slug for the run (e.g. `pt0`, `pt0-perplexity`). No evidence directory exists yet — the first pressure test creates `evidence/pt0/`.
+Write all three under `evidence/<run-id>/` where `run-id` is a short slug for the run (e.g. `pt0-bing`, `pt1-rag-copilot`).
 
 ## Scorecard schema
 
@@ -66,8 +66,8 @@ Conforms to [`../../../shared/schemas/scorecard.base.schema.json`](../../../shar
 
 ```json
 {
-  "audit_id": "ats-YYYYMMDD-{slug}",
-  "rubric_version": "v0.1 (Draft)",
+  "audit_id": "at-YYYYMMDD-{slug}",
+  "rubric_version": "v0.1.0",
   "rubric_path": "../../RUBRIC.md",
   "target": {
     "type": "url|screenshot|component_code|app_flow_description|product_surface_notes",
@@ -185,13 +185,13 @@ A useful AI Trust Surface audit should be able to detect at least these four pat
 ## Where to file each output
 
 ```
-ai-trust-surface/
-├── RUBRIC.md          # canonical rubric
+audits/ai-trust-surface/
+├── RUBRIC.md                        # canonical rubric
 ├── skill/
 │   └── SKILL.md                     # this file
 └── evidence/
-    ├── PT0-candidates.md            # ranked PT0 target shortlist (exists)
-    └── pt0/                         # created by the first pressure test
+    ├── PT0-candidates.md            # pre-PT0 ranked target shortlist
+    └── <run-id>/                    # one folder per pressure test or dogfood run
         ├── ai-trust-surface-findings.md
         ├── ai-trust-surface-scorecard.json
         ├── remediation-priority-list.md

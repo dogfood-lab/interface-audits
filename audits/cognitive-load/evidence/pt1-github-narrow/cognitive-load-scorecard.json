@@ -2,7 +2,7 @@
   "audit_id": "cla-20260512-github-narrow-pt1",
   "rubric_version": "v0.1 (frozen 2026-05-12)",
   "rubric_path": "../../RUBRIC.md",
-  "original_rubric_note": "Produced before monorepo migration, when the rubric lived at E:/AI/cognitive-load-audit/cognitive-load-audit.md.",
+  "original_rubric_note": "Produced before monorepo migration, when the rubric lived at <pre-monorepo>/cognitive-load-audit/cognitive-load-audit.md.",
   "target": {
     "type": "url",
     "value": "https://github.com/mcp-tool-shop-org/research-os",

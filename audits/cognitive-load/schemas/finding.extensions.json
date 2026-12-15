@@ -6,9 +6,17 @@
   "type": "object",
   "properties": {
     "section_5_taxonomy": {
-      "type": "string",
-      "enum": ["compressed", "delayed", "hidden", "removed", "n/a"],
-      "description": "Required for Section 5 (Power Preservation) findings; optional/omitted for findings in other sections. Maps to default severity per the rubric's Section 5 sub-taxonomy: compressed = pass/low, delayed = medium, hidden = high, removed = critical/high."
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": ["compressed", "delayed", "hidden", "removed", "n/a"]
+        },
+        {
+          "type": "string",
+          "pattern": "^n/a\\b"
+        }
+      ],
+      "description": "Required for Section 5 (Power Preservation) findings; optional/omitted (or 'n/a' / 'n/a (<reason>)') for findings in other sections. Maps to default severity per the rubric's Section 5 sub-taxonomy: compressed = pass/low, delayed = medium, hidden = high, removed = critical/high."
     }
   }
 }

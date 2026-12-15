@@ -58,7 +58,7 @@ outputs:
   - remediation-priority-list.md         # findings ordered by severity × leverage
 ```
 
-Write all three under `evidence/<run-id>/` where `run-id` is a short slug for the run (e.g. `pt0`, `pt1-marketing-hero`). No evidence directory exists yet — the first pressure test creates `evidence/pt0/`.
+Write all three under `evidence/<run-id>/` where `run-id` is a short slug for the run (e.g. `pt0-linear`, `pt1-marketing-hero`).
 
 ## Scorecard schema
 
@@ -67,7 +67,7 @@ Conforms to [`../../../shared/schemas/scorecard.base.schema.json`](../../../shar
 ```json
 {
   "audit_id": "mo-YYYYMMDD-{slug}",
-  "rubric_version": "v0.1 (Draft)",
+  "rubric_version": "v0.1.0",
   "rubric_path": "../../RUBRIC.md",
   "target": {
     "type": "url|stylesheet_or_html|screenshot_or_capture|component_code|app_flow_description|product_surface_notes",
@@ -189,13 +189,13 @@ A useful motion-sensitivity audit should be able to detect at least these four p
 ## Where to file each output
 
 ```
-motion-sensitivity/
-├── RUBRIC.md          # canonical rubric
+audits/motion-sensitivity/
+├── RUBRIC.md                        # canonical rubric
 ├── skill/
 │   └── SKILL.md                     # this file
 └── evidence/
-    ├── PT0-candidates.md            # ranked PT0 target shortlist (exists)
-    └── pt0/                         # created by the first pressure test
+    ├── PT0-candidates.md            # pre-PT0 ranked target shortlist
+    └── <run-id>/                    # one folder per pressure test or dogfood run
         ├── motion-sensitivity-findings.md
         ├── motion-sensitivity-scorecard.json
         ├── remediation-priority-list.md

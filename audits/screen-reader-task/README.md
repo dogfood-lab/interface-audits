@@ -18,13 +18,31 @@ The audit's law:
 
 Axe and the other validators check ARIA **validity**: does the role exist, is the attribute spelled right, is the accessible name non-empty. This audit checks whether the experience **completes the task** — a fundamentally different question. A screen reader walking a form that *passes axe* may still be unable to submit it. Validity is necessary and not sufficient; every section keeps the completion framing.
 
+## Sections
+
+| # | Key | What it checks |
+|---|---|---|
+| 0 | `landmark_quality` | Distinguishing landmark labels and heading hierarchy that predicts the task's sections |
+| 1 | `action_discoverability` | Whether primary actions and custom widgets can be found and operated to completion |
+| 2 | `task_path_continuity` | Focus management and spoken orientation across client-side SPA route and step transitions |
+| 3 | `dynamic_update_handling` | Runtime live-region announcements (empty-at-insertion, surviving render load) |
+| 4 | `error_recovery` | Perceivable error/empty states (avoiding NKWYDK) and programmatic field-error association |
+| 5 | `mode_switching` | Modal/drawer containment across virtual cursor, element listings, and VoiceOver rotor |
+| 6 | `configuration_cost` | Skip-navigation reachability and effort to adjust verbosity or AT-facing controls |
+| 7 | `evidence` | Whether an end-to-end task was evaluated across named AT/browser pairs |
+
+## Boundary with the Handler-Wiring audit
+
+This audit is a sibling of [`handler-wiring`](../handler-wiring/RUBRIC.md) (`HW`), not an overlap:
+
+- **Screen Reader Task (`SR`)** evaluates whether assistive-technology users hear and navigate state transitions, live-region announcements, and focus handoffs across named AT/browser pairs (`at_browser_pairs`).
+- **Handler & Backend-Wiring (`HW`)** evaluates whether actuating a control fires a wired handler/endpoint, validates request/response contracts, and avoids silent swallowed errors or dead controls for all users.
+
 ## State
 
-**Draft — rubric authored, not yet pressure-tested.** The rubric is written and research-grounded (21 verified findings). It has not yet survived contact with a live target. No pressure tests, no dogfood runs, no frozen version. The PT0 candidate shortlist is in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md).
+**Pressure-tested v0.1.0.** One pressure test completed ([`evidence/pt0-react-dev-learn/`](evidence/pt0-react-dev-learn/), 2026-06-02) against `react.dev/learn` (interactive Sandpack tutorial flow); the rubric required zero edits. Next transition (`Pressure-tested -> Frozen`) awaits a live AT (`NVDA+Firefox` / `VoiceOver+Safari`) PT1 on a route-driven SPA.
 
-Per [`../../shared/audit-lifecycle.md`](../../shared/audit-lifecycle.md), a Draft audit is not listed in the root README's "Current audits" table until it reaches Pressure-tested.
-
-See [`CHANGELOG.md`](CHANGELOG.md) for version history.
+The pre-run PT0 candidate shortlist is preserved in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md). See [`CHANGELOG.md`](CHANGELOG.md) for version history.
 
 ## Files
 
@@ -32,9 +50,15 @@ See [`CHANGELOG.md`](CHANGELOG.md) for version history.
 |---|---|
 | [`RUBRIC.md`](RUBRIC.md) | Canonical audit doctrine — 8 sections, the Screen Reader Task Law, Section 4 severity precondition, `AT/browser pairs` field, Research grounding |
 | [`skill/SKILL.md`](skill/SKILL.md) | Executable skill that runs the audit |
-| [`schemas/finding.extensions.json`](schemas/finding.extensions.json) | Screen-reader-specific extension to the base finding schema (`AT/browser pairs`) |
+| [`schemas/finding.extensions.json`](schemas/finding.extensions.json) | Screen-reader-specific extension to the base finding schema (`at_browser_pairs`) |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history |
-| [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md) | Ranked PT0 target shortlist and exit criteria |
+| [`evidence/`](evidence/) | Completed pressure-test evidence (`pt0-react-dev-learn/`) and pre-PT0 shortlist (`PT0-candidates.md`) |
+
+## Evidence
+
+| Run | Type | Target | Outcome |
+|---|---|---|---|
+| [`pt0-react-dev-learn/`](evidence/pt0-react-dev-learn/) | Pressure test (Path 2 DOM/source) | `react.dev/learn` interactive tutorial + Sandpack | 13 findings (2 Critical, 6 High, 4 Medium, 1 Low) + 5 open questions + 7 positive observations; 3/4 hard-failure patterns exercised; Sandpack error pane missing `aria-live`; rubric unchanged |
 
 ## Research grounding
 
@@ -47,7 +71,7 @@ The audit's existence is an empirical claim. Conformance-only auditing systemati
 3. **The page changed under the user and they never heard it** — a dynamic update with no live region, or a live region pre-populated at insertion (Section 3 Dynamic update handling)
 4. **The user cannot tell whether they failed or simply missed it** — an error/empty state with no landmark, live region, or heading (Section 4 Error recovery, the NKWYDK pattern)
 
-None of these has been pressure-tested yet. The PT0 shortlist in [`evidence/PT0-candidates.md`](evidence/PT0-candidates.md) is chosen to exercise them.
+Three of the four patterns (`3/4`) were exercised in PT0 ([`evidence/pt0-react-dev-learn/`](evidence/pt0-react-dev-learn/)); live route-change announcements remain queued for a live-AT PT1.
 
 ## How to invoke
 

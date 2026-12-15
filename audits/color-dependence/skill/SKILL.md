@@ -60,8 +60,8 @@ Write all three under `evidence/<run-id>/` where `run-id` is a short slug for th
 
 ```json
 {
-  "audit_id": "cda-YYYYMMDD-{slug}",
-  "rubric_version": "v0.1 (draft)",
+  "audit_id": "cd-YYYYMMDD-{slug}",
+  "rubric_version": "v0.1.0",
   "rubric_path": "../../RUBRIC.md",
   "target": {
     "type": "url|screenshot|component_code|app_flow_description|product_surface_notes",
@@ -183,8 +183,8 @@ Record in the scorecard's `hard_failure_patterns_validated` block which patterns
 ## Where to file each output
 
 ```
-color-dependence/
-├── RUBRIC.md          # canonical rubric
+audits/color-dependence/
+├── RUBRIC.md                        # canonical rubric
 ├── skill/
 │   └── SKILL.md                     # this file
 └── evidence/
