@@ -13,8 +13,8 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
 import { glob } from 'glob';
+import { isDirectRun, parseCliOrExit } from './cli-utils.mjs';
 import {
   COLAB_CARDS,
   ColabSessionManager,
@@ -187,11 +187,10 @@ export async function executeColabAuditBatch(maps, options = {}) {
   };
 }
 
-function parseCliArgs(argv) {
-  const { values } = parseArgs({
-    args: argv,
-    strict: true,
-    allowPositionals: false,
+async function cli(argv = process.argv.slice(2)) {
+  const { values } = parseCliOrExit({
+    argv,
+    usage: CLI_USAGE,
     options: {
       plan: { type: 'boolean', default: false },
       execute: { type: 'boolean', default: false },
@@ -199,27 +198,28 @@ function parseCliArgs(argv) {
       workers: { type: 'string' },
       'max-cu': { type: 'string' },
       model: { type: 'string' },
-      help: { type: 'boolean', short: 'h', default: false },
     },
   });
 
-  if (values.help) {
-    return { help: true };
-  }
-
   if (values.plan && values.execute) {
-    throw new Error('Cannot combine --plan and --execute.');
+    console.error('Error: Cannot combine --plan and --execute.');
+    console.error(`\n${CLI_USAGE}`);
+    process.exit(2);
   }
 
   let workers = 2;
   if (values.workers !== undefined) {
     const trimmed = values.workers.trim();
     if (!/^\d+$/.test(trimmed)) {
-      throw new Error(`Invalid --workers value "${values.workers}". Expected a positive integer.`);
+      console.error(`Error: Invalid --workers value "${values.workers}". Expected a positive integer.`);
+      console.error(`\n${CLI_USAGE}`);
+      process.exit(2);
     }
     workers = Number(trimmed);
     if (!Number.isSafeInteger(workers) || workers < 1) {
-      throw new Error(`Invalid --workers value "${values.workers}". Expected a positive integer.`);
+      console.error(`Error: Invalid --workers value "${values.workers}". Expected a positive integer.`);
+      console.error(`\n${CLI_USAGE}`);
+      process.exit(2);
     }
   }
 
@@ -227,50 +227,36 @@ function parseCliArgs(argv) {
   if (values['max-cu'] !== undefined) {
     const trimmed = values['max-cu'].trim();
     if (!trimmed || !Number.isFinite(Number(trimmed))) {
-      throw new Error(`Invalid --max-cu value "${values['max-cu']}". Expected a positive number.`);
+      console.error(`Error: Invalid --max-cu value "${values['max-cu']}". Expected a positive number.`);
+      console.error(`\n${CLI_USAGE}`);
+      process.exit(2);
     }
     maxCu = Number(trimmed);
     if (maxCu <= 0) {
-      throw new Error(`Invalid --max-cu value "${values['max-cu']}". Expected a positive number.`);
+      console.error(`Error: Invalid --max-cu value "${values['max-cu']}". Expected a positive number.`);
+      console.error(`\n${CLI_USAGE}`);
+      process.exit(2);
     }
-  }
-
-  return {
-    help: false,
-    execute: values.execute,
-    card: values.card ?? DEFAULT_CARD,
-    workers,
-    maxCu,
-    ...(values.model !== undefined ? { model: values.model } : {}),
-  };
-}
-
-async function cli() {
-  const parsed = parseCliArgs(process.argv.slice(2));
-  if (parsed.help) {
-    console.log(CLI_USAGE);
-    return;
   }
 
   const maps = await discoverRepoWiringMaps();
   const baseOptions = {
-    card: parsed.card,
-    workers: parsed.workers,
-    ...(parsed.model !== undefined ? { model: parsed.model } : {}),
+    card: values.card ?? DEFAULT_CARD,
+    workers,
+    ...(values.model !== undefined ? { model: values.model } : {}),
   };
 
-  if (!parsed.execute) {
+  if (!values.execute) {
     const plan = buildAuditShardPlan(maps, baseOptions);
     console.log(JSON.stringify(plan, null, 2));
     return;
   }
 
-  const res = await executeColabAuditBatch(maps, { ...baseOptions, maxCu: parsed.maxCu });
+  const res = await executeColabAuditBatch(maps, { ...baseOptions, maxCu });
   console.log(JSON.stringify(res, null, 2));
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
-if (isMain) {
+if (isDirectRun(import.meta.url)) {
   cli().catch((err) => {
     console.error(scrubColabSecrets(err instanceof Error ? err.message : String(err)));
     process.exit(1);

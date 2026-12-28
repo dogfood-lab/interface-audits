@@ -1,13 +1,22 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { COLAB_CARDS, ColabSessionManager } from '@mcptoolshop/colab-compute';
+import {
+  assignNodeIds,
+  createCapture,
+  createNode,
+  createTextSignalSync,
+} from '@mcptoolshop/websketch-ir';
 
 import {
   computeStructuralAnchor,
+  evaluateControlObservation,
   runReferenceCalibrationServerTest,
   verifyCommittedHandlerWiringEvidence,
 } from '../scripts/verify-handler-wiring.mjs';
@@ -23,6 +32,7 @@ import {
 const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..');
 const COLAB_CLI_PATH = path.resolve(__dirname, '../scripts/colab-audit-shards.mjs');
 
 async function runColabCli(args) {
@@ -279,6 +289,157 @@ describe('Handler-Wiring (HW) 10-control live HTTP + WebSketch IR calibration su
   it('cross-verifies committed handler-wiring evidence bundles', async () => {
     const res = await verifyCommittedHandlerWiringEvidence();
     assert.deepEqual(res.errors, []);
+  });
+
+  it('honors explicit expectedDispatch.idempotent === true over safety_class for double-submit checks', () => {
+    const makeCapture = (extra = []) => {
+      const btn = createNode('BUTTON', [0.1, 0.1, 0.2, 0.05], {
+        interactive: true,
+        enabled: true,
+        visible: true,
+        focusable: true,
+        text: createTextSignalSync('Save Profile'),
+      });
+      const root = createNode('PAGE', [0, 0, 1, 1], { children: [btn, ...extra] });
+      assignNodeIds(root);
+      return createCapture(root, {
+        url: 'http://127.0.0.1/profile',
+        viewport: { w_px: 1280, h_px: 800, aspect: 1.6 },
+        timestamp_ms: 1797292800000,
+      });
+    };
+
+    const captureBefore = makeCapture();
+    const captureAfter = makeCapture([
+      createNode('TOAST', [0.7, 0.05, 0.2, 0.05], { text: createTextSignalSync('Saved') }),
+    ]);
+    const anchor = computeStructuralAnchor({
+      landmarkPath: 'PAGE/FORM[profile]',
+      role: 'BUTTON',
+      siblingOrdinal: 0,
+      bbox: [0.1, 0.1, 0.2, 0.05],
+    });
+
+    const baseControl = {
+      node_id: captureBefore.root.children[0].id,
+      structural_anchor: anchor,
+      primitive_role: 'BUTTON',
+      accessible_label: 'Save Profile',
+      style_intent: 'primary',
+      mapping_status: 'mapped_backend',
+      isolation_strategy: 'live_passthrough',
+    };
+
+    const doubleSubmitObservation = {
+      captureBefore,
+      captureAfter,
+      network: {
+        fired: true,
+        transport: 'http_rest',
+        requestCount: 2,
+        observedTarget: 'PUT /api/profile',
+        httpStatus: 200,
+        protocolErrorEnvelope: false,
+        statusOk: true,
+        schemaValid: true,
+        idempotencyKeyPresent: false,
+      },
+      ui: {
+        pendingTransitionObserved: false,
+        controlDisabledWhilePending: false,
+        terminalUiOutcome: 'success_confirmation',
+      },
+    };
+
+    // Explicit idempotent: true overrides reversible_write and destructive safety_class
+    for (const safety_class of ['reversible_write', 'destructive']) {
+      const res = evaluateControlObservation(
+        {
+          ...baseControl,
+          safety_class,
+          expected_dispatches: [{ transport: 'http_rest', method: 'PUT', target: '/api/profile', idempotent: true }],
+        },
+        doubleSubmitObservation
+      );
+      assert.equal(res.verdict, 'pass', `Expected pass for ${safety_class} with idempotent: true`);
+      assert.equal(res.failureClass, null);
+    }
+
+    // Explicit idempotent: false triggers unguarded_double_submit even on read_only
+    const nonIdempotentRes = evaluateControlObservation(
+      {
+        ...baseControl,
+        safety_class: 'read_only',
+        expected_dispatches: [{ transport: 'http_rest', method: 'POST', target: '/api/trigger', idempotent: false }],
+      },
+      doubleSubmitObservation
+    );
+    assert.equal(nonIdempotentRes.failureClass, 'unguarded_double_submit');
+  });
+
+  it('catches forged coverage_ledger entries, mismatched totals, dangling finding_ids, orphans, missing/malformed files, and empty directories', async () => {
+    const srcDir = path.join(REPO_ROOT, 'audits/handler-wiring/evidence/pt0-ai-jam-cockpit');
+    const srcMap = JSON.parse(await readFile(path.join(srcDir, 'control-wiring-map.json'), 'utf8'));
+    const srcSc = JSON.parse(await readFile(path.join(srcDir, 'handler-wiring-scorecard.json'), 'utf8'));
+
+    const withTempEvidence = async (setupFn) => {
+      const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'ia-hw-'));
+      try {
+        await setupFn(tmpRoot);
+        return await verifyCommittedHandlerWiringEvidence(tmpRoot);
+      } finally {
+        await rm(tmpRoot, { recursive: true, force: true });
+      }
+    };
+
+    // 1. Empty directory (zero wiring maps)
+    const emptyRes = await withTempEvidence(async (root) => {
+      await mkdir(path.join(root, 'audits/handler-wiring/evidence'), { recursive: true });
+    });
+    assert.ok(emptyRes.errors.some((e) => e.includes('No control-wiring-map.json files found')));
+
+    // 2. Orphan handler-wiring-scorecard.json without companion control-wiring-map.json
+    const orphanRes = await withTempEvidence(async (root) => {
+      const runDir = path.join(root, 'audits/handler-wiring/evidence/orphan-run');
+      await mkdir(runDir, { recursive: true });
+      await writeFile(path.join(runDir, 'handler-wiring-scorecard.json'), JSON.stringify(srcSc));
+    });
+    assert.ok(orphanRes.errors.some((e) => e.includes('orphan handler-wiring-scorecard.json')));
+
+    // 3. Missing companion scorecard (returns error instead of throwing)
+    const missingScRes = await withTempEvidence(async (root) => {
+      const runDir = path.join(root, 'audits/handler-wiring/evidence/missing-sc');
+      await mkdir(runDir, { recursive: true });
+      await writeFile(path.join(runDir, 'control-wiring-map.json'), JSON.stringify(srcMap));
+    });
+    assert.ok(missingScRes.errors.some((e) => e.includes('failed to load handler-wiring-scorecard.json')));
+
+    // 4. Malformed JSON (returns error instead of throwing)
+    const badJsonRes = await withTempEvidence(async (root) => {
+      const runDir = path.join(root, 'audits/handler-wiring/evidence/bad-json');
+      await mkdir(runDir, { recursive: true });
+      await writeFile(path.join(runDir, 'control-wiring-map.json'), JSON.stringify(srcMap));
+      await writeFile(path.join(runDir, 'handler-wiring-scorecard.json'), '{not-valid-json');
+    });
+    assert.ok(badJsonRes.errors.some((e) => e.includes('failed to load handler-wiring-scorecard.json')));
+
+    // 5. Forged coverage_ledger node_id, mismatched totals, and dangling finding_id
+    const forgedRes = await withTempEvidence(async (root) => {
+      const runDir = path.join(root, 'audits/handler-wiring/evidence/forged-run');
+      await mkdir(runDir, { recursive: true });
+      const badSc = structuredClone(srcSc);
+      badSc.coverage_ledger.entries[0].node_id = 'deadbeefdeadbeef';
+      badSc.coverage_ledger.entries[1].finding_ids = ['HW-999'];
+      badSc.coverage_ledger.tested_controls = 0;
+      badSc.coverage_ledger.coverage_ratio = 0;
+      await writeFile(path.join(runDir, 'control-wiring-map.json'), JSON.stringify(srcMap));
+      await writeFile(path.join(runDir, 'handler-wiring-scorecard.json'), JSON.stringify(badSc));
+    });
+    assert.ok(forgedRes.errors.some((e) => e.includes('unknown node_id deadbeefdeadbeef')));
+    assert.ok(forgedRes.errors.some((e) => e.includes('missing entry for control node_id')));
+    assert.ok(forgedRes.errors.some((e) => e.includes('unknown finding_id HW-999')));
+    assert.ok(forgedRes.errors.some((e) => e.includes('coverage_ledger.tested_controls')));
+    assert.ok(forgedRes.errors.some((e) => e.includes('coverage_ledger.coverage_ratio')));
   });
 
   it('computes distinct minRateCuPerHr budgets for T4, A100, G4, and CPU and enforces real GPU caps', async () => {

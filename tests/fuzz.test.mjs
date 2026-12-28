@@ -1,8 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { glob } from 'glob';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
@@ -16,6 +18,7 @@ import {
   isExternal,
   isAnchor,
   stripAnchor,
+  resolveLinkTarget,
   stripCode,
   extractLinks,
 } from '../scripts/verify-links.mjs';
@@ -271,6 +274,122 @@ describe('Schema validator property-based fuzz tests', async () => {
     const rSecCount = validateScorecardDocument(badSecCount, validators, { auditSlug: 'color-dependence' });
     assert.equal(rSecCount.ok, false);
     assert.ok(rSecCount.scorecardErrors.some((e) => e.includes('/summary/sections_warned')));
+
+    // Duplicate finding IDs
+    const dupFinding = structuredClone(baseDoc);
+    dupFinding.findings.push(structuredClone(baseDoc.findings[0]));
+    dupFinding.summary.high_count = 2;
+    const rDup = validateScorecardDocument(dupFinding, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rDup.ok, false);
+    assert.ok(rDup.findingErrors.some((fe) => fe.errors.some((e) => e.includes('duplicated'))));
+
+    // Dangling sections.*.finding_ids reference
+    const danglingSec = structuredClone(baseDoc);
+    danglingSec.sections.color_only_conveyance.finding_ids = ['CD-01', 'CD-99'];
+    const rDangling = validateScorecardDocument(danglingSec, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rDangling.ok, false);
+    assert.ok(rDangling.scorecardErrors.some((e) => e.includes("unknown finding 'CD-99'")));
+
+    // Contradictory overall_status: audited_clean with findings/warned sections
+    const cleanWithFindings = structuredClone(baseDoc);
+    cleanWithFindings.summary.overall_status = 'audited_clean';
+    const rClean = validateScorecardDocument(cleanWithFindings, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rClean.ok, false);
+    assert.ok(rClean.scorecardErrors.some((e) => e.includes('/summary/overall_status')));
+
+    // Contradictory overall_status: audited_clean with critical finding
+    const cleanWithCritical = structuredClone(baseDoc);
+    cleanWithCritical.findings[0].severity = 'critical';
+    cleanWithCritical.summary.critical_count = 1;
+    cleanWithCritical.summary.high_count = 0;
+    cleanWithCritical.summary.overall_status = 'audited_clean';
+    const rCleanCrit = validateScorecardDocument(cleanWithCritical, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rCleanCrit.ok, false);
+    assert.ok(rCleanCrit.scorecardErrors.some((e) => e.includes("must be 'fail'")));
+
+    // Contradictory overall_status: warn with failed section
+    const warnWithFailSec = structuredClone(baseDoc);
+    warnWithFailSec.sections.color_only_conveyance.status = 'fail';
+    warnWithFailSec.summary.sections_warned = 0;
+    warnWithFailSec.summary.sections_failed = 1;
+    warnWithFailSec.summary.overall_status = 'warn';
+    const rWarnFail = validateScorecardDocument(warnWithFailSec, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rWarnFail.ok, false);
+    assert.ok(rWarnFail.scorecardErrors.some((e) => e.includes("must be 'fail'")));
+
+    // Valid rubric_path resolves to existing file, missing rubric_path fails
+    const validRubric = structuredClone(baseDoc);
+    validRubric.rubric_path = '../../RUBRIC.md';
+    const rValidRubric = validateScorecardDocument(validRubric, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rValidRubric.ok, true, JSON.stringify(rValidRubric));
+
+    const missingRubric = structuredClone(baseDoc);
+    missingRubric.rubric_path = '../../DOES_NOT_EXIST.md';
+    const rMissingRubric = validateScorecardDocument(missingRubric, validators, { auditSlug: 'color-dependence' });
+    assert.equal(rMissingRubric.ok, false);
+    assert.ok(rMissingRubric.scorecardErrors.some((e) => e.includes('/rubric_path')));
+  });
+
+  it('detects audit directories missing README.md and fails when zero wiring maps exist', async () => {
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'ia-schemas-'));
+    try {
+      await mkdir(path.join(tmpDir, 'audits', 'no-readme-audit'), { recursive: true });
+      const tmpValidators = await createValidators(tmpDir);
+      assert.ok(
+        tmpValidators.prefixCollisionErrors.some((e) => e.includes('audits/no-readme-audit/README.md is missing'))
+      );
+
+      // Run main(tmpDir) with a valid scorecard but zero control-wiring-map.json files
+      const auditDir = path.join(tmpDir, 'audits', 'color-dependence');
+      await mkdir(path.join(auditDir, 'schemas'), { recursive: true });
+      await mkdir(path.join(auditDir, 'evidence', 'run-1'), { recursive: true });
+      await rm(path.join(tmpDir, 'audits', 'no-readme-audit'), { recursive: true, force: true });
+      await writeFile(
+        path.join(auditDir, 'README.md'),
+        'audit_prefix: CD\nstate: active\ncatches: hue dependence\n',
+        'utf8'
+      );
+      await writeFile(path.join(auditDir, 'RUBRIC.md'), '# Rubric\n', 'utf8');
+      await writeFile(
+        path.join(auditDir, 'schemas', 'finding.extensions.json'),
+        JSON.stringify({ $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object' }),
+        'utf8'
+      );
+      await writeFile(
+        path.join(auditDir, 'evidence', 'run-1', 'color-dependence-scorecard.json'),
+        JSON.stringify({
+          audit_id: 'cd-20261228-test',
+          rubric_version: 'v0.1.0',
+          rubric_path: '../../RUBRIC.md',
+          target: { type: 'url', value: 'https://example.com' },
+          context: { user_type: 'dev', task: 'check' },
+          sections: { s1: { status: 'pass', finding_ids: [] } },
+          summary: {
+            overall_status: 'audited_clean',
+            critical_count: 0,
+            high_count: 0,
+            medium_count: 0,
+            low_count: 0,
+            sections_passed: 1,
+            sections_warned: 0,
+            sections_failed: 0,
+          },
+          findings: [],
+        }),
+        'utf8'
+      );
+
+      const scriptUrl = pathToFileURL(path.join(REPO_ROOT, 'scripts/verify-schemas.mjs')).href;
+      const res = spawnSync(
+        process.execPath,
+        ['--input-type=module', '-e', `import { main } from ${JSON.stringify(scriptUrl)}; await main(${JSON.stringify(tmpDir)});`],
+        { encoding: 'utf8' }
+      );
+      assert.equal(res.status, 1);
+      assert.match(res.stderr, /No control-wiring-map\.json files found/);
+    } finally {
+      await rm(tmpDir, { recursive: true, force: true });
+    }
   });
 
   it('validates arbitrary MappedControl documents against control-wiring-map.schema.json', () => {
@@ -425,5 +544,148 @@ describe('Markdown link validator property-based fuzz tests', () => {
     assert.equal(isExternal('TEL:+123456'), true);
     assert.equal(isExternal('//example.com/a'), true);
     assert.equal(isExternal('./relative.md'), false);
+    assert.equal(stripAnchor('./doc.md?tab=1#section'), './doc.md');
+    assert.equal(stripAnchor('./doc.md#section?tab=1'), './doc.md');
+  });
+
+  it('extracts linked badges, nested brackets, angle-bracket destinations, and reference-style links', () => {
+    const md = [
+      '[![Build](./badge.svg)](./broken-badge-target.md)',
+      'See [Guide [v2] notes](./nested-bracket.md) for details.',
+      'Open [Spaced Doc](<./docs/my guide.md> "Guide Title").',
+      'Check [Ref Link][ref-1] and [Spaced Ref][ref-2].',
+      '',
+      '[ref-1]: ./ref-target.md "Reference Title"',
+      '[ref-2]: <./docs/ref with spaces.md>',
+      '```md',
+      '[![Ignored](./ignored-badge.svg)](./ignored-target.md)',
+      '[ignored-ref]: ./ignored-ref.md',
+      '```',
+      'Inline `[inline-ref]: ./inline-ignored.md` text.',
+    ].join('\n');
+
+    const links = extractLinks(md);
+    const hrefs = links.map((l) => l.href);
+
+    assert.ok(hrefs.includes('./badge.svg'));
+    assert.ok(hrefs.includes('./broken-badge-target.md'));
+    assert.ok(hrefs.includes('./nested-bracket.md'));
+    assert.ok(hrefs.includes('./docs/my guide.md'));
+    assert.ok(hrefs.includes('./ref-target.md'));
+    assert.ok(hrefs.includes('./docs/ref with spaces.md'));
+    assert.ok(!hrefs.includes('./ignored-badge.svg'));
+    assert.ok(!hrefs.includes('./ignored-target.md'));
+    assert.ok(!hrefs.includes('./ignored-ref.md'));
+    assert.ok(!hrefs.includes('./inline-ignored.md'));
+  });
+
+  it('anchors leading-slash links to repoRoot and decodes percent-encoded and query-string links', async () => {
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'ia-links-'));
+    try {
+      await mkdir(path.join(tmpDir, 'docs'), { recursive: true });
+      await writeFile(path.join(tmpDir, 'ROOT.md'), '# Root\n', 'utf8');
+      await writeFile(path.join(tmpDir, 'docs', 'my guide.md'), '# Guide\n', 'utf8');
+      await writeFile(path.join(tmpDir, 'docs', 'badge.svg'), '<svg/>', 'utf8');
+
+      const docPath = path.join(tmpDir, 'docs', 'index.md');
+      assert.equal(resolveLinkTarget(docPath, '/ROOT.md', tmpDir), path.join(tmpDir, 'ROOT.md'));
+      assert.equal(
+        resolveLinkTarget(docPath, './my%20guide.md?tab=1#top', tmpDir),
+        path.join(tmpDir, 'docs', 'my guide.md')
+      );
+
+      // Valid links pass
+      await writeFile(
+        docPath,
+        [
+          '[![Badge](./badge.svg)](/ROOT.md)',
+          '[Nested [v1]](./my%20guide.md?raw=1#intro)',
+          '[Angle](<./my guide.md>)',
+          '[ref]: /ROOT.md?view=full#top',
+        ].join('\n'),
+        'utf8'
+      );
+
+      const scriptUrl = pathToFileURL(path.join(REPO_ROOT, 'scripts/verify-links.mjs')).href;
+      const okRes = spawnSync(
+        process.execPath,
+        ['--input-type=module', '-e', `import { main } from ${JSON.stringify(scriptUrl)}; await main(${JSON.stringify(tmpDir)});`],
+        { encoding: 'utf8' }
+      );
+      assert.equal(okRes.status, 0, okRes.stderr);
+
+      // Broken badge, nested-bracket, angle-bracket, reference, and leading-slash links fail
+      await writeFile(
+        docPath,
+        [
+          '[![Badge](./badge.svg)](./missing-badge-target.md)',
+          '[Nested [v1]](./missing-nested.md)',
+          '[Angle](<./missing angle.md>)',
+          '[broken-ref]: ./missing-ref.md',
+          '[Root Missing](/NO_SUCH_ROOT_FILE.md)',
+        ].join('\n'),
+        'utf8'
+      );
+      const failRes = spawnSync(
+        process.execPath,
+        ['--input-type=module', '-e', `import { main } from ${JSON.stringify(scriptUrl)}; await main(${JSON.stringify(tmpDir)});`],
+        { encoding: 'utf8' }
+      );
+      assert.equal(failRes.status, 1);
+      assert.match(failRes.stderr, /missing-badge-target\.md/);
+      assert.match(failRes.stderr, /missing-nested\.md/);
+      assert.match(failRes.stderr, /missing angle\.md/);
+      assert.match(failRes.stderr, /missing-ref\.md/);
+      assert.match(failRes.stderr, /\/NO_SUCH_ROOT_FILE\.md/);
+    } finally {
+      await rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('CLI entrypoint symlink and strict flag handling', () => {
+  const scripts = [
+    { rel: 'scripts/verify-schemas.mjs', extraArgs: [] },
+    { rel: 'scripts/verify-links.mjs', extraArgs: [] },
+    { rel: 'scripts/verify-handler-wiring.mjs', extraArgs: [] },
+    { rel: 'scripts/colab-audit-shards.mjs', extraArgs: ['--plan'] },
+  ];
+
+  it('executes all four scripts through a symlinked repo path with non-empty stdout', async () => {
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'ia-symlink-'));
+    const symlinkRepo = path.join(tmpDir, 'repo-link');
+    try {
+      await symlink(REPO_ROOT, symlinkRepo, process.platform === 'win32' ? 'junction' : 'dir');
+      for (const { rel, extraArgs } of scripts) {
+        const scriptPath = path.join(symlinkRepo, rel);
+        const stdout = execFileSync(process.execPath, [scriptPath, ...extraArgs], {
+          cwd: symlinkRepo,
+          encoding: 'utf8',
+        });
+        assert.ok(stdout.trim().length > 0, `${rel} produced empty stdout via symlink`);
+      }
+    } finally {
+      await rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('prints usage on --help (exit 0) and rejects unknown flags (exit 2) for all four scripts', () => {
+    for (const { rel } of scripts) {
+      const scriptPath = path.join(REPO_ROOT, rel);
+
+      const helpRes = spawnSync(process.execPath, [scriptPath, '--help'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+      });
+      assert.equal(helpRes.status, 0, `${rel} --help failed: ${helpRes.stderr}`);
+      assert.match(helpRes.stdout, /Usage:/, `${rel} --help missing Usage`);
+
+      const bogusRes = spawnSync(process.execPath, [scriptPath, '--bogus-unknown-flag'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+      });
+      assert.equal(bogusRes.status, 2, `${rel} --bogus-unknown-flag exited ${bogusRes.status}`);
+      assert.ok(bogusRes.stderr.trim().length > 0, `${rel} --bogus-unknown-flag had empty stderr`);
+    }
   });
 });
