@@ -10,7 +10,7 @@ Thank you for contributing to **interface-audits**.
 
 ## Local verification
 
-Requirements: Node 20+.
+Requirements: Node 22+.
 
 ```bash
 npm ci

@@ -45,7 +45,7 @@ npm install        # installs ajv, ajv-formats, glob (dev-only)
 npm run verify     # runs schema + link + shipcheck checks
 ```
 
-**要求：**验证工具需要 Node 20+。审计本身是与平台无关的 Markdown 格式。
+**要求：**验证工具需要 Node 22+。审计本身是与平台无关的 Markdown 格式。
 
 ## 使用方法
 
