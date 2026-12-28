@@ -45,7 +45,7 @@ npm install        # installs ajv, ajv-formats, glob (dev-only)
 npm run verify     # runs schema + link + shipcheck checks
 ```
 
-**要件:** 検証ツールのためにNode 20以上が必要です。監査自体はプラットフォームに依存しないマークダウン形式です。
+**要件:** 検証ツールのためにNode 22以上が必要です。監査自体はプラットフォームに依存しないマークダウン形式です。
 
 ## 使用方法
 

@@ -29,7 +29,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -49,11 +49,6 @@ jobs:
 
       - name: Dependency audit (high/critical)
         run: npm audit --audit-level=high
-
-      # npm 10.8.2 (Node 20's bundled npm) crashes in `npx` on this tree with
-      # "Cannot read properties of null (reading 'edgesOut')"; npm 11 does not.
-      - name: Use npm 11
-        run: npm install -g npm@11.21.1
 
       - name: Shipcheck audit (hard gates A–D)
         run: npx -y @mcptoolshop/shipcheck audit
