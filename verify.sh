@@ -42,7 +42,7 @@ step "5/6 — Dependency audit (high/critical)"
 npm audit --audit-level=high
 
 step "6/6 — Shipcheck audit (hard gates A–D)"
-npx -y @mcptoolshop/shipcheck audit
+npx --no-install shipcheck audit
 
 echo ""
 echo "verify.sh — all checks passed."
