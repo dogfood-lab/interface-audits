@@ -17,6 +17,7 @@ import { glob } from 'glob';
 import { isDirectRun, parseCliOrExit } from './cli-utils.mjs';
 import {
   COLAB_CARDS,
+  ColabSessionManager,
   DEFAULT_CARD,
   computeSafeWorkerCap,
   isValidCard,
@@ -33,6 +34,17 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 export const DEFAULT_AUDIT_MODEL = 'qwen2.5:14b';
 export const EST_SECONDS_PER_CONTROL = 1.8;
 
+const CLI_USAGE = `Usage: node scripts/colab-audit-shards.mjs [options]
+
+Options:
+  --plan               Generate a $0.00 offline shard plan (default)
+  --execute            Execute sharded batch on Google Colab (requires --max-cu)
+  --card <card>        Colab card tier (default: ${DEFAULT_CARD}; e.g. ${Object.keys(COLAB_CARDS).join(', ')})
+  --workers <n>        Positive integer worker count (default: 2)
+  --max-cu <cap>       Hard Compute Unit budget ceiling required for --execute
+  --model <name>       Ollama model name (default: ${DEFAULT_AUDIT_MODEL})
+  -h, --help           Show this help message and exit 0`;
+
 /**
  * Deterministically partition control-wiring-map entries across `workerCount`
  * balanced T4 shards (LPT / round-robin by control count) at $0.00 spend.
@@ -45,7 +57,14 @@ export function buildAuditShardPlan(maps, options = {}) {
   const model = options.model ?? DEFAULT_AUDIT_MODEL;
   validateModelName(model);
 
-  const requestedWorkers = options.workers ?? 2;
+  const requestedWorkers = options.workers === undefined ? 2 : options.workers;
+  if (
+    typeof requestedWorkers !== 'number' ||
+    !Number.isInteger(requestedWorkers) ||
+    requestedWorkers < 1
+  ) {
+    throw new Error(`Invalid --workers value "${options.workers}". Expected a positive integer.`);
+  }
   const maxSafeWorkers = computeSafeWorkerCap(requestedWorkers, [card]);
   const workerCount = Math.max(1, Math.min(requestedWorkers, maxSafeWorkers));
   const cardSpec = COLAB_CARDS[card];
@@ -84,8 +103,11 @@ export function buildAuditShardPlan(maps, options = {}) {
   const totalControls = items.reduce((acc, it) => acc + it.controlCount, 0);
   const maxShardControls = shards.reduce((acc, s) => Math.max(acc, s.totalControls), 0);
   const estWallHours = (maxShardControls * EST_SECONDS_PER_CONTROL) / 3600;
-  const approxRateCuPerHour = cardSpec?.approxCuPerHour ?? 1.96;
-  const estTotalCu = Number((estWallHours * workerCount * approxRateCuPerHour).toFixed(4));
+  const rateCuPerHr = cardSpec?.minRateCuPerHr;
+  if (typeof rateCuPerHr !== 'number' || !Number.isFinite(rateCuPerHr) || rateCuPerHr <= 0) {
+    throw new Error(`Missing or invalid minRateCuPerHr for Colab GPU card "${card}".`);
+  }
+  const estTotalCu = Number((estWallHours * workerCount * rateCuPerHr).toFixed(4));
 
   return {
     mode: 'plan_only_zero_spend',
@@ -129,20 +151,34 @@ export async function executeColabAuditBatch(maps, options = {}) {
     );
   }
 
-  const tasks = maps.map((m) => ({
+  const manager =
+    options.manager ??
+    new ColabSessionManager({
+      capCu: maxCu,
+      stopOnExit: true,
+      ...(options.executor ? { executor: options.executor } : {}),
+    });
+
+  const items = maps.map((m) => ({
     id: m.mapId ?? m.target_url,
-    prompt:
-      `Evaluate Handler-Wiring (HW) control map for ${m.target_url} ` +
-      `(${(m.controls || []).length} controls, layout=${m.websketch_layout_fingerprint}). ` +
-      `Summarize unmapped_suspect or destructive controls requiring Pass-B fault review.`,
+    payload: {
+      kind: 'generate',
+      request: {
+        model: plan.model,
+        prompt:
+          `Evaluate Handler-Wiring (HW) control map for ${m.target_url} ` +
+          `(${(m.controls || []).length} controls, layout=${m.websketch_layout_fingerprint}). ` +
+          `Summarize unmapped_suspect or destructive controls requiring Pass-B fault review.`,
+      },
+    },
   }));
 
-  const batchResult = await runShardedOllamaBatch(tasks, {
-    gpu: plan.card,
-    workers: plan.workerCount,
-    model: plan.model,
-    maxRateCuPerHour: maxCu,
-    executor: options.executor,
+  const batchResult = await runShardedOllamaBatch(manager, items, {
+    cardChain: [plan.card],
+    maxWorkers: plan.workerCount,
+    shape: plan.cardShape,
+    sessionPrefix: 'ia-hw-shard',
+    warmupModel: plan.model,
   });
 
   return {
@@ -151,71 +187,72 @@ export async function executeColabAuditBatch(maps, options = {}) {
   };
 }
 
-const USAGE = [
-  'Usage: node scripts/colab-audit-shards.mjs [options]',
-  '',
-  'Options:',
-  '  --plan               Plan balanced Colab shards at $0.00 spend (default)',
-  '  --execute            Execute sharded audit batch (requires --max-cu <cap>)',
-  '  --workers <n>        Number of parallel Colab workers (default: 2)',
-  `  --card <gpu>         Colab GPU card (default: ${DEFAULT_CARD})`,
-  '  --max-cu <cap>       Maximum Compute Unit budget cap (required with --execute)',
-  '  -h, --help           Show this help message',
-].join('\n');
-
 async function cli(argv = process.argv.slice(2)) {
   const { values } = parseCliOrExit({
     argv,
-    usage: USAGE,
+    usage: CLI_USAGE,
     options: {
       plan: { type: 'boolean', default: false },
       execute: { type: 'boolean', default: false },
-      workers: { type: 'string' },
       card: { type: 'string' },
+      workers: { type: 'string' },
       'max-cu': { type: 'string' },
+      model: { type: 'string' },
     },
   });
 
   if (values.plan && values.execute) {
-    console.error('Error: --plan and --execute are mutually exclusive.');
-    console.error(`\n${USAGE}`);
+    console.error('Error: Cannot combine --plan and --execute.');
+    console.error(`\n${CLI_USAGE}`);
     process.exit(2);
   }
 
   let workers = 2;
   if (values.workers !== undefined) {
-    if (!/^\d+$/.test(values.workers)) {
-      console.error(`Error: --workers must be a positive integer, got "${values.workers}".`);
-      console.error(`\n${USAGE}`);
+    const trimmed = values.workers.trim();
+    if (!/^\d+$/.test(trimmed)) {
+      console.error(`Error: Invalid --workers value "${values.workers}". Expected a positive integer.`);
+      console.error(`\n${CLI_USAGE}`);
       process.exit(2);
     }
-    workers = Number.parseInt(values.workers, 10);
-    if (!Number.isInteger(workers) || workers < 1) {
-      console.error(`Error: --workers must be a positive integer, got "${values.workers}".`);
-      console.error(`\n${USAGE}`);
+    workers = Number(trimmed);
+    if (!Number.isSafeInteger(workers) || workers < 1) {
+      console.error(`Error: Invalid --workers value "${values.workers}". Expected a positive integer.`);
+      console.error(`\n${CLI_USAGE}`);
       process.exit(2);
     }
   }
 
-  const card = values.card ?? DEFAULT_CARD;
   let maxCu = NaN;
   if (values['max-cu'] !== undefined) {
-    maxCu = Number(values['max-cu']);
-    if (!Number.isFinite(maxCu)) {
-      console.error(`Error: --max-cu must be a finite number, got "${values['max-cu']}".`);
-      console.error(`\n${USAGE}`);
+    const trimmed = values['max-cu'].trim();
+    if (!trimmed || !Number.isFinite(Number(trimmed))) {
+      console.error(`Error: Invalid --max-cu value "${values['max-cu']}". Expected a positive number.`);
+      console.error(`\n${CLI_USAGE}`);
+      process.exit(2);
+    }
+    maxCu = Number(trimmed);
+    if (maxCu <= 0) {
+      console.error(`Error: Invalid --max-cu value "${values['max-cu']}". Expected a positive number.`);
+      console.error(`\n${CLI_USAGE}`);
       process.exit(2);
     }
   }
 
   const maps = await discoverRepoWiringMaps();
+  const baseOptions = {
+    card: values.card ?? DEFAULT_CARD,
+    workers,
+    ...(values.model !== undefined ? { model: values.model } : {}),
+  };
+
   if (!values.execute) {
-    const plan = buildAuditShardPlan(maps, { card, workers });
+    const plan = buildAuditShardPlan(maps, baseOptions);
     console.log(JSON.stringify(plan, null, 2));
     return;
   }
 
-  const res = await executeColabAuditBatch(maps, { card, workers, maxCu });
+  const res = await executeColabAuditBatch(maps, { ...baseOptions, maxCu });
   console.log(JSON.stringify(res, null, 2));
 }
 
