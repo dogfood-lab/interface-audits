@@ -23,7 +23,7 @@ step() {
 # Ensure node deps are present (ajv, glob).
 if [ ! -d node_modules ]; then
   step "Installing dev dependencies (first run)"
-  npm install --no-audit --no-fund --silent
+  npm ci --no-audit --no-fund --silent
 fi
 
 step "1/6 — JSON Schema validation (scorecards + wiring maps)"
@@ -42,7 +42,7 @@ step "5/6 — Dependency audit (high/critical)"
 npm audit --audit-level=high
 
 step "6/6 — Shipcheck audit (hard gates A–D)"
-npx -y @mcptoolshop/shipcheck audit
+npm run shipcheck
 
 echo ""
 echo "verify.sh — all checks passed."

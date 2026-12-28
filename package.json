@@ -31,10 +31,11 @@
     "verify:hw": "node scripts/verify-handler-wiring.mjs",
     "colab:plan": "node scripts/colab-audit-shards.mjs --plan",
     "test": "node --test tests/fuzz.test.mjs tests/handler-wiring.test.mjs",
-    "shipcheck": "npx -y @mcptoolshop/shipcheck audit"
+    "shipcheck": "shipcheck audit"
   },
   "devDependencies": {
     "@mcptoolshop/colab-compute": "^0.2.0",
+    "@mcptoolshop/shipcheck": "^1.0.10",
     "@mcptoolshop/websketch-ir": "^2.3.2",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
