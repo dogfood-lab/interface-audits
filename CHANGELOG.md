@@ -6,9 +6,18 @@ This file follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
-### Changed — Pre-Existing 7-Audit Fleet Modernization & `8/8` Schema/Arithmetic Gate
+## [0.5.0] - 2026-12-28
 
-- **`8/8` extension schema + cross-field scorecard verification (`scripts/verify-schemas.mjs`):**
+### Changed — Pre-Existing 7-Audit Fleet Modernization, Node 22 Standardization & Site/CI Hardening
+
+- **Node 22 floor & lockstep runtime standardization (`#31`, `#27`, `#29`):**
+  - Standardized `engines.node` to `>=22.0.0`, added `.nvmrc` (`22`), locked `@mcptoolshop/shipcheck@^1.0.10` in `devDependencies` with `verify.sh` using `npm ci`, and aligned `verify.yml`, `release.yml` (OIDC sandbox retry hardening), `CONTRIBUTING.md`, `SHIP_GATE.md`, and handbook docs.
+  - Upgraded the Starlight handbook site to Astro `7.5.3` / Starlight `0.43.4` / `@mcptoolshop/site-theme@2.4.0` with light-mode emerald accents (`#25`), PR-gated `site` CI + `npm audit` checks (`0` vulnerabilities), and `pages.yml` audit verification (`#29`).
+- **CLI, Colab shard planner & calibration reliability (`#28`, `#30`, `#32`):**
+  - Fixed `scripts/colab-audit-shards.mjs` `minRateCuPerHr` budget math and `ColabSessionManager` `capCu: maxCu` wiring with strict CLI parsing (`#28`).
+  - Hardened CLI entrypoints and verifier scripts (`verify-schemas.mjs`, `verify-links.mjs`, `verify-handler-wiring.mjs`) and fixed Windows symlink junction handling in `tests/fuzz.test.mjs` (`#30`).
+  - Fixed the reference HTTP calibration server shutdown stall, deduplicated calibration runs, and expanded negative + secret-redaction + Colab shard test coverage (`#32`).
+- **`8/8` extension schema + cross-field scorecard verification (`scripts/verify-schemas.mjs`, `#24`):**
   - Expanded AJV validation so **every** audit's `schemas/finding.extensions.json` (`CL`, `HW`, `LV`, `SR`, `CD`, `MA`, `AT`, `MO`) is enforced on every committed scorecard (widening `cognitive-load` `section_5_taxonomy` to accept `'n/a (<reason>)'` notes and `color-dependence` `contrast_pass_hue_fail` to `["boolean", "null"]` for non-color-pair process findings without mutating historical findings).
   - Added automated cross-field checks across all 13 scorecards: unique `audit_prefix` headers across `audits/*/README.md`, `finding.id` prefix conformance, `finding.section` / `secondary_section` membership in `scorecard.sections`, and exact `summary.{critical,high,medium,low}_count` + `summary.sections_{passed,warned,failed}` parity.
   - Corrected four hand-typed `summary` count typos in historical scorecards (`cognitive-load` `pt2-outlook-doc-fallback` `3H/3M`, `color-dependence` `pt0-vscode-actions` `6` warned sections, `low-vision` `pt0-mdn-aria` `4` Mediums, `screen-reader-task` `pt0-react-dev-learn` `6` Highs) and redacted four legacy machine-path strings in `original_rubric_note`.

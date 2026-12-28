@@ -1,6 +1,6 @@
 {
   "name": "@dogfood-lab/interface-audits",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Proof-backed audits for human-facing product surfaces. Catches load displacement, hidden complexity, AI trust burden, state-shift failure, and dead or dishonest handler-to-backend wiring — failures that pass generic accessibility scanners.",
   "homepage": "https://dogfood-lab.github.io/interface-audits/",
   "repository": {
