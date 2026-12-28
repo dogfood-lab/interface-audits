@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { glob } from 'glob';
 import {
   COLAB_CARDS,
+  ColabSessionManager,
   DEFAULT_CARD,
   computeSafeWorkerCap,
   isValidCard,
@@ -130,18 +131,30 @@ export async function executeColabAuditBatch(maps, options = {}) {
 
   const tasks = maps.map((m) => ({
     id: m.mapId ?? m.target_url,
-    prompt:
-      `Evaluate Handler-Wiring (HW) control map for ${m.target_url} ` +
-      `(${(m.controls || []).length} controls, layout=${m.websketch_layout_fingerprint}). ` +
-      `Summarize unmapped_suspect or destructive controls requiring Pass-B fault review.`,
+    payload: {
+      kind: 'generate',
+      request: {
+        model: plan.model,
+        prompt:
+          `Evaluate Handler-Wiring (HW) control map for ${m.target_url} ` +
+          `(${(m.controls || []).length} controls, layout=${m.websketch_layout_fingerprint}). ` +
+          `Summarize unmapped_suspect or destructive controls requiring Pass-B fault review.`,
+      },
+    },
   }));
 
-  const batchResult = await runShardedOllamaBatch(tasks, {
-    gpu: plan.card,
-    workers: plan.workerCount,
-    model: plan.model,
-    maxRateCuPerHour: maxCu,
+  const manager = new ColabSessionManager({
     executor: options.executor,
+    capCu: maxCu,
+    maxRateCuPerHr: maxCu,
+  });
+
+  const batchResult = await runShardedOllamaBatch(manager, tasks, {
+    sessionPrefix: 'ia-hw-shard',
+    maxWorkers: plan.workerCount,
+    cardChain: [plan.card],
+    shape: plan.cardShape,
+    warmupModel: plan.model,
   });
 
   return {

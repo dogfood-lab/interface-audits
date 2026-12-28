@@ -1,5 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 import {
   computeStructuralAnchor,
@@ -12,8 +18,30 @@ import {
 } from '../scripts/verify-schemas.mjs';
 import {
   buildAuditShardPlan,
+  discoverRepoWiringMaps,
   executeColabAuditBatch,
 } from '../scripts/colab-audit-shards.mjs';
+
+const execFileAsync = promisify(execFile);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const COLAB_SHARDS_SCRIPT = path.resolve(__dirname, '..', 'scripts', 'colab-audit-shards.mjs');
+
+async function withEvidenceFixture(runId, mapDoc, scorecardDoc, fn) {
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'hw-evidence-'));
+  try {
+    const bundleDir = path.join(tempRoot, 'audits', 'handler-wiring', 'evidence', runId);
+    await mkdir(bundleDir, { recursive: true });
+    await writeFile(path.join(bundleDir, 'control-wiring-map.json'), JSON.stringify(mapDoc, null, 2));
+    await writeFile(
+      path.join(bundleDir, 'handler-wiring-scorecard.json'),
+      JSON.stringify(scorecardDoc, null, 2)
+    );
+    return await fn(tempRoot);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+}
 
 describe('Handler-Wiring (HW) 10-control live HTTP + WebSketch IR calibration suite', async () => {
   const validators = await createValidators();
@@ -207,5 +235,322 @@ describe('Handler-Wiring (HW) 10-control live HTTP + WebSketch IR calibration su
   it('cross-verifies committed handler-wiring evidence bundles', async () => {
     const res = await verifyCommittedHandlerWiringEvidence();
     assert.deepEqual(res.errors, []);
+  });
+
+  it('detects all negative evidence integrity errors in verifyCommittedHandlerWiringEvidence()', async () => {
+    const makeBaseMap = () => ({
+      controls: [
+        {
+          node_id: '0000000000000001',
+          structural_anchor: { anchor_hash: 'aaaa1111bbbb2222' },
+        },
+        {
+          node_id: '0000000000000002',
+          structural_anchor: { anchor_hash: 'cccc3333dddd4444' },
+        },
+      ],
+    });
+
+    const makeBaseScorecard = () => ({
+      coverage_ledger: {
+        entries: [{ node_id: '0000000000000001' }, { node_id: '0000000000000002' }],
+      },
+      findings: [
+        {
+          id: 'HW-01',
+          control_ref: {
+            node_id: '0000000000000001',
+            anchor_hash: 'aaaa1111bbbb2222',
+          },
+        },
+      ],
+    });
+
+    // 1. Duplicate node_id in control-wiring-map.json
+    await withEvidenceFixture(
+      'neg-duplicate-node',
+      {
+        controls: [
+          { node_id: '0000000000000001', structural_anchor: { anchor_hash: 'aaaa1111bbbb2222' } },
+          { node_id: '0000000000000001', structural_anchor: { anchor_hash: 'aaaa1111bbbb2222' } },
+        ],
+      },
+      makeBaseScorecard(),
+      async (tempRoot) => {
+        const res = await verifyCommittedHandlerWiringEvidence(tempRoot);
+        assert.equal(res.checkedRuns, 1);
+        assert.ok(
+          res.errors.some((e) => e.includes('duplicate node_id detected in control-wiring-map.json')),
+          JSON.stringify(res.errors)
+        );
+      }
+    );
+
+    // 2. Missing coverage_ledger on handler-wiring-scorecard.json
+    await withEvidenceFixture(
+      'neg-missing-ledger',
+      makeBaseMap(),
+      { findings: makeBaseScorecard().findings },
+      async (tempRoot) => {
+        const res = await verifyCommittedHandlerWiringEvidence(tempRoot);
+        assert.equal(res.checkedRuns, 1);
+        assert.ok(
+          res.errors.some((e) => e.includes('missing coverage_ledger on handler-wiring-scorecard.json')),
+          JSON.stringify(res.errors)
+        );
+      }
+    );
+
+    // 3. Mismatched coverage_ledger.entries.length vs control-wiring-map.controls.length
+    await withEvidenceFixture(
+      'neg-ledger-mismatch',
+      makeBaseMap(),
+      {
+        ...makeBaseScorecard(),
+        coverage_ledger: { entries: [{ node_id: '0000000000000001' }] },
+      },
+      async (tempRoot) => {
+        const res = await verifyCommittedHandlerWiringEvidence(tempRoot);
+        assert.equal(res.checkedRuns, 1);
+        assert.ok(
+          res.errors.some((e) => e.includes('coverage_ledger.entries (1) != control-wiring-map.controls (2)')),
+          JSON.stringify(res.errors)
+        );
+      }
+    );
+
+    // 4. Finding missing control_ref
+    await withEvidenceFixture(
+      'neg-missing-control-ref',
+      makeBaseMap(),
+      {
+        ...makeBaseScorecard(),
+        findings: [{ id: 'HW-01' }],
+      },
+      async (tempRoot) => {
+        const res = await verifyCommittedHandlerWiringEvidence(tempRoot);
+        assert.equal(res.checkedRuns, 1);
+        assert.ok(
+          res.errors.some((e) => e.includes('finding HW-01 missing control_ref')),
+          JSON.stringify(res.errors)
+        );
+      }
+    );
+
+    // 5. Finding referencing unknown node_id
+    await withEvidenceFixture(
+      'neg-unknown-node-id',
+      makeBaseMap(),
+      {
+        ...makeBaseScorecard(),
+        findings: [
+          {
+            id: 'HW-02',
+            control_ref: { node_id: 'ffffffffffffffff', anchor_hash: 'aaaa1111bbbb2222' },
+          },
+        ],
+      },
+      async (tempRoot) => {
+        const res = await verifyCommittedHandlerWiringEvidence(tempRoot);
+        assert.equal(res.checkedRuns, 1);
+        assert.ok(
+          res.errors.some((e) => e.includes('finding HW-02 references unknown node_id ffffffffffffffff')),
+          JSON.stringify(res.errors)
+        );
+      }
+    );
+
+    // 6. Finding with mismatched anchor_hash
+    await withEvidenceFixture(
+      'neg-anchor-mismatch',
+      makeBaseMap(),
+      {
+        ...makeBaseScorecard(),
+        findings: [
+          {
+            id: 'HW-03',
+            control_ref: { node_id: '0000000000000001', anchor_hash: 'deadbeefdeadbeef' },
+          },
+        ],
+      },
+      async (tempRoot) => {
+        const res = await verifyCommittedHandlerWiringEvidence(tempRoot);
+        assert.equal(res.checkedRuns, 1);
+        assert.ok(
+          res.errors.some((e) =>
+            e.includes(
+              'finding HW-03 anchor_hash (deadbeefdeadbeef) != control-wiring-map anchor_hash (aaaa1111bbbb2222)'
+            )
+          ),
+          JSON.stringify(res.errors)
+        );
+      }
+    );
+  });
+
+  it('rejects invalid Colab GPU cards and discovers repo wiring maps deterministically', async () => {
+    assert.throws(
+      () => buildAuditShardPlan([], { card: 'RTX4090' }),
+      /Invalid Colab GPU card "RTX4090"/
+    );
+
+    const committedMaps = await discoverRepoWiringMaps();
+    assert.ok(committedMaps.length >= 2);
+    assert.ok(committedMaps.every((m) => typeof m.mapId === 'string' && m.mapId.length > 0));
+    const mapIds = committedMaps.map((m) => m.mapId);
+    assert.deepEqual(mapIds, [...mapIds].sort());
+
+    const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'hw-discover-'));
+    try {
+      for (const id of ['zeta-surface', 'alpha-surface']) {
+        const dir = path.join(tempRoot, 'audits', 'handler-wiring', 'evidence', id);
+        await mkdir(dir, { recursive: true });
+        await writeFile(
+          path.join(dir, 'control-wiring-map.json'),
+          JSON.stringify({
+            target_url: `http://127.0.0.1/${id}`,
+            websketch_capture_fingerprint: '0123456789abcdef',
+            websketch_layout_fingerprint: 'fedcba9876543210',
+            controls: [{ node_id: '0000000000000001' }],
+          })
+        );
+      }
+      const discovered = await discoverRepoWiringMaps(tempRoot);
+      assert.deepEqual(
+        discovered.map((m) => m.mapId),
+        ['alpha-surface', 'zeta-surface']
+      );
+    } finally {
+      await rm(tempRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('executes Colab audit batch with a stub executor and scrubs secrets at zero spend', async () => {
+    const sampleMaps = [
+      {
+        mapId: 'surface-alpha',
+        target_url: 'http://127.0.0.1:4173/alpha',
+        websketch_capture_fingerprint: '0123456789abcdef',
+        websketch_layout_fingerprint: 'layout_alpha_1234',
+        controls: [{ node_id: '0000000000000001' }, { node_id: '0000000000000002' }],
+      },
+      {
+        mapId: 'surface-beta',
+        target_url: 'http://127.0.0.1:4173/beta',
+        websketch_capture_fingerprint: '1123456789abcdef',
+        websketch_layout_fingerprint: 'layout_beta_5678',
+        controls: [{ node_id: '0000000000000003' }],
+      },
+    ];
+
+    const capturedPrompts = [];
+    const stubExecutor = async (args, opts = {}) => {
+      const cmd = args[0];
+      if (cmd === 'sessions') {
+        return { code: 0, stdout: '', stderr: '' };
+      }
+      if (cmd === 'usage') {
+        return { code: 0, stdout: 'Balance: 100.00 CU\nRate: 0.00 CU/hr\n', stderr: '' };
+      }
+      if (cmd === 'new' || cmd === 'stop') {
+        return { code: 0, stdout: 'ok', stderr: '' };
+      }
+      if (cmd === 'exec') {
+        const stdin = opts.stdin ?? '';
+        const startMatch = stdin.match(/__CC_START_[0-9a-f]+__/);
+        const endMatch = stdin.match(/__CC_END_[0-9a-f]+__/);
+        const payloadMatch = stdin.match(/b64decode\("([^"]+)"\)/);
+        assert.ok(startMatch && endMatch && payloadMatch, 'Expected sentinel-wrapped python payload');
+        const payload = JSON.parse(Buffer.from(payloadMatch[1], 'base64').toString('utf8'));
+        if (payload?.path === '/api/generate') {
+          capturedPrompts.push(payload.body.prompt);
+          const responseObj = {
+            status: 200,
+            body: {
+              model: payload.body.model,
+              response:
+                'Pass-B review complete; leaked Bearer superSecretToken12345 and colab-runtime-proxy-token=proxySecret987',
+              done: true,
+              prompt_eval_count: 10,
+              eval_count: 5,
+            },
+          };
+          return {
+            code: 0,
+            stdout: `${startMatch[0]}${JSON.stringify(responseObj)}${endMatch[0]}\n`,
+            stderr: '',
+          };
+        }
+        const bootObj = { ok: true, model: payload?.model ?? 'qwen2.5:14b', pulled: false };
+        return {
+          code: 0,
+          stdout: `${startMatch[0]}${JSON.stringify(bootObj)}${endMatch[0]}\n`,
+          stderr: '',
+        };
+      }
+      throw new Error(`Unexpected stub colab command: ${args.join(' ')}`);
+    };
+
+    const result = await executeColabAuditBatch(sampleMaps, {
+      workers: 1,
+      card: 'T4',
+      maxCu: 5,
+      executor: stubExecutor,
+    });
+
+    assert.equal(result.plan.card, 'T4');
+    assert.equal(result.plan.totalTargets, 2);
+    assert.equal(result.summary.succeeded, 2);
+    assert.equal(result.summary.failed, 0);
+    assert.equal(result.summary.allSessionsStopped, true);
+
+    assert.equal(capturedPrompts.length, 2);
+    assert.ok(
+      capturedPrompts.some(
+        (p) => p.includes('http://127.0.0.1:4173/alpha') && p.includes('2 controls') && p.includes('layout_alpha_1234')
+      )
+    );
+    assert.ok(
+      capturedPrompts.some(
+        (p) => p.includes('http://127.0.0.1:4173/beta') && p.includes('1 controls') && p.includes('layout_beta_5678')
+      )
+    );
+
+    const serialized = JSON.stringify(result.summary);
+    assert.equal(serialized.includes('superSecretToken12345'), false);
+    assert.equal(serialized.includes('proxySecret987'), false);
+    assert.ok(serialized.includes('Bearer [REDACTED]'));
+    assert.ok(serialized.includes('colab-runtime-proxy-token=[REDACTED]'));
+  });
+
+  it('supports CLI --plan output and exits non-zero on invalid flags or uncapped --execute', async () => {
+    const planRun = await execFileAsync(process.execPath, [
+      COLAB_SHARDS_SCRIPT,
+      '--plan',
+      '--workers',
+      '2',
+      '--card',
+      'T4',
+    ]);
+    const plan = JSON.parse(planRun.stdout);
+    assert.equal(plan.mode, 'plan_only_zero_spend');
+    assert.equal(plan.card, 'T4');
+    assert.equal(plan.workerCount, 2);
+    assert.ok(plan.totalTargets >= 2);
+
+    await assert.rejects(
+      () => execFileAsync(process.execPath, [COLAB_SHARDS_SCRIPT, '--card', 'INVALID_GPU']),
+      (err) => err.code === 1 && /Invalid Colab GPU card "INVALID_GPU"/.test(err.stderr)
+    );
+
+    await assert.rejects(
+      () => execFileAsync(process.execPath, [COLAB_SHARDS_SCRIPT, '--execute']),
+      (err) => err.code === 1 && /Refusing paid Colab execution without explicit positive --max-cu/.test(err.stderr)
+    );
+
+    await assert.rejects(
+      () => execFileAsync(process.execPath, [COLAB_SHARDS_SCRIPT, '--execute', '--max-cu', '0.0001']),
+      (err) => err.code === 1 && /exceeds --max-cu cap/.test(err.stderr)
+    );
   });
 });
