@@ -47,13 +47,8 @@ jobs:
       - name: Dependency audit (high/critical)
         run: npm audit --audit-level=high
 
-      # npm 10.8.2 (Node 20's bundled npm) crashes in `npx` on this tree with
-      # "Cannot read properties of null (reading 'edgesOut')"; npm 11 does not.
-      - name: Use npm 11
-        run: npm install -g npm@11.21.1
-
       - name: Shipcheck audit (hard gates A–D)
-        run: npx -y @mcptoolshop/shipcheck audit
+        run: npm run shipcheck
 
   audit-self:
     name: cognitive-load self-audit reminder
