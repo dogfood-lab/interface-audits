@@ -24,6 +24,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { glob } from 'glob';
+import { isDirectRun, parseCliOrExit } from './cli-utils.mjs';
 import {
   assertValidCapture,
   assignNodeIds,
@@ -41,6 +42,16 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
+
+const USAGE = [
+  'Usage: node scripts/verify-handler-wiring.mjs [options]',
+  '',
+  'Runs the 10-control live HTTP + WebSketch IR calibration suite and',
+  'cross-verifies all committed audits/handler-wiring/evidence/* bundles.',
+  '',
+  'Options:',
+  '  -h, --help           Show this help message',
+].join('\n');
 
 /**
  * Compute a text-invariant structural anchor so dynamic labels ("Save" ->
@@ -140,9 +151,10 @@ export function evaluateControlObservation(mappedControl, observation, options =
     : null;
 
   const isNonIdempotent =
-    (expectedDispatch && expectedDispatch.idempotent === false) ||
-    mappedControl.safety_class === 'reversible_write' ||
-    mappedControl.safety_class === 'destructive';
+    expectedDispatch && typeof expectedDispatch.idempotent === 'boolean'
+      ? !expectedDispatch.idempotent
+      : mappedControl.safety_class === 'reversible_write' ||
+        mappedControl.safety_class === 'destructive';
 
   const backendFailed =
     (net.fired && (net.statusOk === false || net.protocolErrorEnvelope === true)) ||
@@ -885,30 +897,153 @@ export async function runReferenceCalibrationServerTest() {
  * node_id / anchor_hash / coverage_ledger consistency.
  */
 export async function verifyCommittedHandlerWiringEvidence(repoRoot = REPO_ROOT) {
-  const mapFiles = await glob('audits/handler-wiring/evidence/*/control-wiring-map.json', {
-    cwd: repoRoot,
-    absolute: true,
-  });
+  const mapFiles = (
+    await glob('audits/handler-wiring/evidence/*/control-wiring-map.json', {
+      cwd: repoRoot,
+      absolute: true,
+    })
+  ).sort();
+  const scorecardFiles = (
+    await glob('audits/handler-wiring/evidence/*/handler-wiring-scorecard.json', {
+      cwd: repoRoot,
+      absolute: true,
+    })
+  ).sort();
 
   const errors = [];
-  for (const mapFile of mapFiles.sort()) {
+  const mapDirs = new Set(mapFiles.map((f) => path.dirname(f)));
+
+  if (mapFiles.length === 0) {
+    errors.push('No control-wiring-map.json files found under audits/handler-wiring/evidence/');
+  }
+
+  for (const scFile of scorecardFiles) {
+    const dir = path.dirname(scFile);
+    if (!mapDirs.has(dir)) {
+      errors.push(
+        `${path.basename(dir)}: orphan handler-wiring-scorecard.json without companion control-wiring-map.json`
+      );
+    }
+  }
+
+  for (const mapFile of mapFiles) {
     const dir = path.dirname(mapFile);
     const runId = path.basename(dir);
     const scorecardFile = path.join(dir, 'handler-wiring-scorecard.json');
-    const mapDoc = JSON.parse(await readFile(mapFile, 'utf8'));
-    const scDoc = JSON.parse(await readFile(scorecardFile, 'utf8'));
+
+    let mapDoc;
+    try {
+      mapDoc = JSON.parse(await readFile(mapFile, 'utf8'));
+    } catch (err) {
+      errors.push(`${runId}: failed to load control-wiring-map.json (${err.message})`);
+      continue;
+    }
+
+    let scDoc;
+    try {
+      scDoc = JSON.parse(await readFile(scorecardFile, 'utf8'));
+    } catch (err) {
+      errors.push(`${runId}: failed to load handler-wiring-scorecard.json (${err.message})`);
+      continue;
+    }
+
+    if (!mapDoc || typeof mapDoc !== 'object' || !Array.isArray(mapDoc.controls)) {
+      errors.push(`${runId}: control-wiring-map.json missing valid controls array`);
+      continue;
+    }
+
+    if (!scDoc || typeof scDoc !== 'object') {
+      errors.push(`${runId}: handler-wiring-scorecard.json must be a JSON object`);
+      continue;
+    }
 
     const controlsById = new Map(mapDoc.controls.map((c) => [c.node_id, c]));
     if (controlsById.size !== mapDoc.controls.length) {
       errors.push(`${runId}: duplicate node_id detected in control-wiring-map.json`);
     }
 
-    if (!scDoc.coverage_ledger) {
+    const findingIds = new Set(
+      (Array.isArray(scDoc.findings) ? scDoc.findings : [])
+        .map((f) => f?.id)
+        .filter((id) => typeof id === 'string')
+    );
+
+    const ledger = scDoc.coverage_ledger;
+    if (!ledger || typeof ledger !== 'object') {
       errors.push(`${runId}: missing coverage_ledger on handler-wiring-scorecard.json`);
-    } else if (scDoc.coverage_ledger.entries.length !== mapDoc.controls.length) {
-      errors.push(
-        `${runId}: coverage_ledger.entries (${scDoc.coverage_ledger.entries.length}) != control-wiring-map.controls (${mapDoc.controls.length})`
-      );
+    } else if (!Array.isArray(ledger.entries)) {
+      errors.push(`${runId}: coverage_ledger.entries must be an array`);
+    } else {
+      if (ledger.entries.length !== mapDoc.controls.length) {
+        errors.push(
+          `${runId}: coverage_ledger.entries (${ledger.entries.length}) != control-wiring-map.controls (${mapDoc.controls.length})`
+        );
+      }
+
+      const seenEntryIds = new Set();
+      let actualExempt = 0;
+      let actualTested = 0;
+
+      for (const entry of ledger.entries) {
+        if (!entry || typeof entry !== 'object' || typeof entry.node_id !== 'string') {
+          errors.push(`${runId}: coverage_ledger entry missing valid node_id`);
+          continue;
+        }
+        if (seenEntryIds.has(entry.node_id)) {
+          errors.push(`${runId}: duplicate coverage_ledger entry for node_id ${entry.node_id}`);
+        } else {
+          seenEntryIds.add(entry.node_id);
+        }
+        if (!controlsById.has(entry.node_id)) {
+          errors.push(
+            `${runId}: coverage_ledger entry references unknown node_id ${entry.node_id}`
+          );
+        }
+        if (entry.actuation_status === 'exempt_external') {
+          actualExempt++;
+        } else if (entry.actuation_status === 'tested') {
+          actualTested++;
+        }
+        for (const fid of Array.isArray(entry.finding_ids) ? entry.finding_ids : []) {
+          if (!findingIds.has(fid)) {
+            errors.push(
+              `${runId}: coverage_ledger entry ${entry.node_id} references unknown finding_id ${fid}`
+            );
+          }
+        }
+      }
+
+      for (const nodeId of controlsById.keys()) {
+        if (!seenEntryIds.has(nodeId)) {
+          errors.push(`${runId}: coverage_ledger missing entry for control node_id ${nodeId}`);
+        }
+      }
+
+      const expectedInitial = mapDoc.controls.filter(
+        (c) => c.discovery_phase !== 'dynamic_diff_reveal'
+      ).length;
+      const expectedDynamic = mapDoc.controls.filter(
+        (c) => c.discovery_phase === 'dynamic_diff_reveal'
+      ).length;
+      const expectedTotalInScope = mapDoc.controls.length - actualExempt;
+      const expectedCoverageRatio =
+        expectedTotalInScope === 0 ? 1 : Number((actualTested / expectedTotalInScope).toFixed(4));
+
+      const numericChecks = [
+        ['initial_mapped_controls', expectedInitial],
+        ['dynamically_discovered_controls', expectedDynamic],
+        ['exempt_out_of_origin_controls', actualExempt],
+        ['total_in_scope_controls', expectedTotalInScope],
+        ['tested_controls', actualTested],
+        ['coverage_ratio', expectedCoverageRatio],
+      ];
+      for (const [field, expected] of numericChecks) {
+        if (ledger[field] !== expected) {
+          errors.push(
+            `${runId}: coverage_ledger.${field} (${ledger[field]}) != expected (${expected})`
+          );
+        }
+      }
     }
 
     for (const finding of scDoc.findings ?? []) {
@@ -954,8 +1089,8 @@ async function main() {
   console.log(`[ok]   ${committed.checkedRuns} committed handler-wiring evidence bundle(s) cross-verified.`);
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
-if (isMain) {
+if (isDirectRun(import.meta.url)) {
+  parseCliOrExit({ usage: USAGE });
   main().catch((err) => {
     console.error('Unexpected error:', err);
     process.exit(2);

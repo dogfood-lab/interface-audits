@@ -16,16 +16,28 @@
  * Run: `node scripts/verify-schemas.mjs`  or  `npm run verify:schemas`
  */
 
-import { readFile } from 'node:fs/promises';
+import { existsSync, statSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
 import { glob } from 'glob';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDirectRun, parseCliOrExit } from './cli-utils.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
+
+const USAGE = [
+  'Usage: node scripts/verify-schemas.mjs [options]',
+  '',
+  'Validates all scorecards, audit extension schemas, cross-field invariants,',
+  'audit README headers, and handler-wiring control maps.',
+  '',
+  'Options:',
+  '  -h, --help           Show this help message',
+].join('\n');
 
 const FINDING_SCHEMA_PATH = path.join(REPO_ROOT, 'shared/schemas/finding.base.schema.json');
 const SCORECARD_SCHEMA_PATH = path.join(REPO_ROOT, 'shared/schemas/scorecard.base.schema.json');
@@ -46,10 +58,18 @@ function formatAjvErrors(errors) {
   );
 }
 
-export async function createValidators() {
-  const findingSchema = await loadJson(FINDING_SCHEMA_PATH);
-  const scorecardSchema = await loadJson(SCORECARD_SCHEMA_PATH);
-  const hwWiringMapSchema = await loadJson(HW_WIRING_MAP_SCHEMA_PATH);
+export async function createValidators(repoRoot = REPO_ROOT) {
+  const findingSchemaPath = path.join(repoRoot, 'shared/schemas/finding.base.schema.json');
+  const scorecardSchemaPath = path.join(repoRoot, 'shared/schemas/scorecard.base.schema.json');
+  const hwWiringMapSchemaPath = path.join(
+    repoRoot,
+    'audits/handler-wiring/schemas/control-wiring-map.schema.json'
+  );
+  const findingSchema = await loadJson(existsSync(findingSchemaPath) ? findingSchemaPath : FINDING_SCHEMA_PATH);
+  const scorecardSchema = await loadJson(existsSync(scorecardSchemaPath) ? scorecardSchemaPath : SCORECARD_SCHEMA_PATH);
+  const hwWiringMapSchema = await loadJson(
+    existsSync(hwWiringMapSchemaPath) ? hwWiringMapSchemaPath : HW_WIRING_MAP_SCHEMA_PATH
+  );
 
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   addFormats.default ? addFormats.default(ajv) : addFormats(ajv);
@@ -61,14 +81,14 @@ export async function createValidators() {
   const validateControlWiringMap = ajv.compile(hwWiringMapSchema);
 
   const extFiles = await glob('audits/*/schemas/finding.extensions.json', {
-    cwd: REPO_ROOT,
+    cwd: repoRoot,
     absolute: true,
   });
   const extensionValidatorsByAudit = new Map();
   let validateHwCoverageLedger = null;
 
   for (const extFile of extFiles.sort()) {
-    const relParts = path.relative(REPO_ROOT, extFile).split(path.sep);
+    const relParts = path.relative(repoRoot, extFile).split(path.sep);
     const auditSlug = relParts[1];
     const extSchema = await loadJson(extFile);
     extensionValidatorsByAudit.set(auditSlug, ajv.compile(extSchema));
@@ -80,17 +100,23 @@ export async function createValidators() {
     }
   }
 
-  const readmeFiles = await glob('audits/*/README.md', {
-    cwd: REPO_ROOT,
-    absolute: true,
-  });
+  const auditsDir = path.join(repoRoot, 'audits');
+  const auditDirEntries = existsSync(auditsDir)
+    ? (await readdir(auditsDir, { withFileTypes: true }))
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort()
+    : [];
   const auditPrefixesBySlug = new Map();
   const prefixOwners = new Map();
   const prefixCollisionErrors = [];
 
-  for (const readmeFile of readmeFiles.sort()) {
-    const relParts = path.relative(REPO_ROOT, readmeFile).split(path.sep);
-    const auditSlug = relParts[1];
+  for (const auditSlug of auditDirEntries) {
+    const readmeFile = path.join(auditsDir, auditSlug, 'README.md');
+    if (!existsSync(readmeFile)) {
+      prefixCollisionErrors.push(`audits/${auditSlug}/README.md is missing`);
+      continue;
+    }
     const text = await readFile(readmeFile, 'utf8');
     const prefixMatch = text.match(/^audit_prefix:\s*([A-Z]{2,4})\s*$/m);
     const stateMatch = text.match(/^state:\s*(.+)$/m);
@@ -176,6 +202,7 @@ export function validateScorecardDocument(
       : null;
 
   const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+  const seenFindingIds = new Set();
 
   if (doc !== null && typeof doc === 'object' && Array.isArray(doc.findings)) {
     doc.findings.forEach((finding, i) => {
@@ -198,6 +225,13 @@ export function validateScorecardDocument(
         }
       }
       if (checkCrossFieldInvariants && finding !== null && typeof finding === 'object') {
+        if (typeof finding.id === 'string') {
+          if (seenFindingIds.has(finding.id)) {
+            errs.push(`/id '${finding.id}' is duplicated in scorecard.findings`);
+          } else {
+            seenFindingIds.add(finding.id);
+          }
+        }
         if (typeof finding.severity === 'string' && finding.severity in severityCounts) {
           severityCounts[finding.severity]++;
         }
@@ -226,6 +260,48 @@ export function validateScorecardDocument(
     });
   }
 
+  if (checkCrossFieldInvariants && doc !== null && typeof doc === 'object') {
+    if (sectionKeys && Array.isArray(doc.findings)) {
+      for (const [secName, sec] of Object.entries(doc.sections)) {
+        if (sec && typeof sec === 'object' && Array.isArray(sec.finding_ids)) {
+          for (const fid of sec.finding_ids) {
+            if (typeof fid === 'string' && !seenFindingIds.has(fid)) {
+              scorecardErrors.push(
+                `/sections/${secName}/finding_ids references unknown finding '${fid}'`
+              );
+            }
+          }
+        }
+      }
+    }
+
+    if (typeof doc.rubric_path === 'string') {
+      if (doc.rubric_path.trim() === '') {
+        scorecardErrors.push('/rubric_path must be a non-empty relative path');
+      } else {
+        const repoRoot = options.repoRoot ?? REPO_ROOT;
+        const baseDir = options.scorecardPath
+          ? path.dirname(options.scorecardPath)
+          : options.baseDir ??
+            (auditSlug ? path.join(repoRoot, 'audits', auditSlug, 'evidence', '_synthetic') : null);
+        if (baseDir) {
+          const resolvedRubric = path.resolve(baseDir, doc.rubric_path);
+          let isExistingFile = false;
+          try {
+            isExistingFile = existsSync(resolvedRubric) && statSync(resolvedRubric).isFile();
+          } catch {
+            isExistingFile = false;
+          }
+          if (!isExistingFile) {
+            scorecardErrors.push(
+              `/rubric_path '${doc.rubric_path}' does not resolve to an existing file`
+            );
+          }
+        }
+      }
+    }
+  }
+
   if (
     checkCrossFieldInvariants &&
     doc !== null &&
@@ -243,8 +319,8 @@ export function validateScorecardDocument(
         );
       }
     }
+    const secCounts = { pass: 0, warn: 0, fail: 0 };
     if (sectionKeys) {
-      const secCounts = { pass: 0, warn: 0, fail: 0 };
       for (const sec of Object.values(doc.sections)) {
         if (sec && typeof sec === 'object' && typeof sec.status === 'string' && sec.status in secCounts) {
           secCounts[sec.status]++;
@@ -263,6 +339,22 @@ export function validateScorecardDocument(
         }
       }
     }
+
+    if (typeof doc.summary.overall_status === 'string') {
+      const overall = doc.summary.overall_status;
+      if ((severityCounts.critical > 0 || secCounts.fail > 0) && overall !== 'fail') {
+        scorecardErrors.push(
+          `/summary/overall_status ('${overall}') must be 'fail' when critical findings (${severityCounts.critical}) or failed sections (${secCounts.fail}) are present`
+        );
+      } else if (
+        overall === 'audited_clean' &&
+        (doc.findings.length > 0 || secCounts.warn > 0 || secCounts.fail > 0)
+      ) {
+        scorecardErrors.push(
+          `/summary/overall_status ('audited_clean') contradicts findings (${doc.findings.length}) or non-passing sections (warn=${secCounts.warn}, fail=${secCounts.fail})`
+        );
+      }
+    }
   }
 
   return {
@@ -272,8 +364,8 @@ export function validateScorecardDocument(
   };
 }
 
-export async function main() {
-  const validators = await createValidators();
+export async function main(repoRoot = REPO_ROOT) {
+  const validators = await createValidators(repoRoot);
   let failed = 0;
 
   if (validators.prefixCollisionErrors?.length > 0) {
@@ -283,7 +375,7 @@ export async function main() {
     }
   }
 
-  const files = (await glob(SCORECARD_GLOB, { cwd: REPO_ROOT, absolute: true })).sort();
+  const files = (await glob(SCORECARD_GLOB, { cwd: repoRoot, absolute: true })).sort();
 
   if (files.length === 0) {
     console.error('No scorecards found matching:', SCORECARD_GLOB);
@@ -291,7 +383,7 @@ export async function main() {
   }
 
   for (const file of files) {
-    const rel = path.relative(REPO_ROOT, file);
+    const rel = path.relative(repoRoot, file);
     const auditSlug = rel.split(path.sep)[1] ?? null;
     let doc;
     try {
@@ -302,7 +394,11 @@ export async function main() {
       continue;
     }
 
-    const result = validateScorecardDocument(doc, validators, { auditSlug });
+    const result = validateScorecardDocument(doc, validators, {
+      auditSlug,
+      scorecardPath: file,
+      repoRoot,
+    });
     if (result.scorecardErrors.length > 0) {
       failed++;
       console.error(`[FAIL] ${rel} — scorecard schema:`);
@@ -324,9 +420,13 @@ export async function main() {
     }
   }
 
-  const wiringMapFiles = (await glob(HW_WIRING_MAP_GLOB, { cwd: REPO_ROOT, absolute: true })).sort();
+  const wiringMapFiles = (await glob(HW_WIRING_MAP_GLOB, { cwd: repoRoot, absolute: true })).sort();
+  if (wiringMapFiles.length === 0) {
+    failed++;
+    console.error(`[FAIL] No control-wiring-map.json files found matching: ${HW_WIRING_MAP_GLOB}`);
+  }
   for (const wmFile of wiringMapFiles) {
-    const rel = path.relative(REPO_ROOT, wmFile);
+    const rel = path.relative(repoRoot, wmFile);
     let wmDoc;
     try {
       wmDoc = await loadJson(wmFile);
@@ -356,8 +456,8 @@ export async function main() {
   );
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
-if (isMain) {
+if (isDirectRun(import.meta.url)) {
+  parseCliOrExit({ usage: USAGE });
   main().catch((err) => {
     console.error('Unexpected error:', err);
     process.exit(2);

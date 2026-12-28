@@ -14,6 +14,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { glob } from 'glob';
+import { isDirectRun, parseCliOrExit } from './cli-utils.mjs';
 import {
   COLAB_CARDS,
   DEFAULT_CARD,
@@ -150,18 +151,65 @@ export async function executeColabAuditBatch(maps, options = {}) {
   };
 }
 
-async function cli() {
-  const args = process.argv.slice(2);
-  const execute = args.includes('--execute');
-  const workersIdx = args.indexOf('--workers');
-  const workers = workersIdx !== -1 ? Number.parseInt(args[workersIdx + 1], 10) : 2;
-  const cardIdx = args.indexOf('--card');
-  const card = cardIdx !== -1 ? args[cardIdx + 1] : DEFAULT_CARD;
-  const maxCuIdx = args.indexOf('--max-cu');
-  const maxCu = maxCuIdx !== -1 ? Number.parseFloat(args[maxCuIdx + 1]) : NaN;
+const USAGE = [
+  'Usage: node scripts/colab-audit-shards.mjs [options]',
+  '',
+  'Options:',
+  '  --plan               Plan balanced Colab shards at $0.00 spend (default)',
+  '  --execute            Execute sharded audit batch (requires --max-cu <cap>)',
+  '  --workers <n>        Number of parallel Colab workers (default: 2)',
+  `  --card <gpu>         Colab GPU card (default: ${DEFAULT_CARD})`,
+  '  --max-cu <cap>       Maximum Compute Unit budget cap (required with --execute)',
+  '  -h, --help           Show this help message',
+].join('\n');
+
+async function cli(argv = process.argv.slice(2)) {
+  const { values } = parseCliOrExit({
+    argv,
+    usage: USAGE,
+    options: {
+      plan: { type: 'boolean', default: false },
+      execute: { type: 'boolean', default: false },
+      workers: { type: 'string' },
+      card: { type: 'string' },
+      'max-cu': { type: 'string' },
+    },
+  });
+
+  if (values.plan && values.execute) {
+    console.error('Error: --plan and --execute are mutually exclusive.');
+    console.error(`\n${USAGE}`);
+    process.exit(2);
+  }
+
+  let workers = 2;
+  if (values.workers !== undefined) {
+    if (!/^\d+$/.test(values.workers)) {
+      console.error(`Error: --workers must be a positive integer, got "${values.workers}".`);
+      console.error(`\n${USAGE}`);
+      process.exit(2);
+    }
+    workers = Number.parseInt(values.workers, 10);
+    if (!Number.isInteger(workers) || workers < 1) {
+      console.error(`Error: --workers must be a positive integer, got "${values.workers}".`);
+      console.error(`\n${USAGE}`);
+      process.exit(2);
+    }
+  }
+
+  const card = values.card ?? DEFAULT_CARD;
+  let maxCu = NaN;
+  if (values['max-cu'] !== undefined) {
+    maxCu = Number(values['max-cu']);
+    if (!Number.isFinite(maxCu)) {
+      console.error(`Error: --max-cu must be a finite number, got "${values['max-cu']}".`);
+      console.error(`\n${USAGE}`);
+      process.exit(2);
+    }
+  }
 
   const maps = await discoverRepoWiringMaps();
-  if (!execute) {
+  if (!values.execute) {
     const plan = buildAuditShardPlan(maps, { card, workers });
     console.log(JSON.stringify(plan, null, 2));
     return;
@@ -171,8 +219,7 @@ async function cli() {
   console.log(JSON.stringify(res, null, 2));
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
-if (isMain) {
+if (isDirectRun(import.meta.url)) {
   cli().catch((err) => {
     console.error(scrubColabSecrets(err instanceof Error ? err.message : String(err)));
     process.exit(1);
