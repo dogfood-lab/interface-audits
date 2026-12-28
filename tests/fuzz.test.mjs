@@ -655,7 +655,7 @@ describe('CLI entrypoint symlink and strict flag handling', () => {
     const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'ia-symlink-'));
     const symlinkRepo = path.join(tmpDir, 'repo-link');
     try {
-      await symlink(REPO_ROOT, symlinkRepo);
+      await symlink(REPO_ROOT, symlinkRepo, process.platform === 'win32' ? 'junction' : 'dir');
       for (const { rel, extraArgs } of scripts) {
         const scriptPath = path.join(symlinkRepo, rel);
         const stdout = execFileSync(process.execPath, [scriptPath, ...extraArgs], {
