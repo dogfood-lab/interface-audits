@@ -439,12 +439,13 @@ export async function runReferenceCalibrationServerTest() {
 
     if (req.method === 'POST' && req.url === '/api/workspace/sync') {
       // Simulate hung upstream beyond client abort deadline
-      setTimeout(() => {
+      const syncTimer = setTimeout(() => {
         if (!res.writableEnded) {
           res.writeHead(504, { 'content-type': 'application/json' });
           res.end(JSON.stringify({ error: 'Gateway Timeout' }));
         }
       }, 250);
+      req.on('close', () => clearTimeout(syncTimer));
       return;
     }
 
@@ -630,6 +631,7 @@ export async function runReferenceCalibrationServerTest() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ invoiceId: 'inv_01' }),
     });
+    await r2.body?.cancel();
     outcomes.set(
       byKey.export_pdf.node_id,
       evaluateControlObservation(
@@ -686,6 +688,7 @@ export async function runReferenceCalibrationServerTest() {
 
     // 4. Send Test Ping -> live POST /api/webhooks/ping -> 500 swallowed_backend_error
     const r4 = await fetch(`${baseUrl}/api/webhooks/ping`, { method: 'POST' });
+    await r4.body?.cancel();
     outcomes.set(
       byKey.test_ping.node_id,
       evaluateControlObservation(
@@ -711,6 +714,7 @@ export async function runReferenceCalibrationServerTest() {
 
     // 5. Revoke Token -> live DELETE /api/tokens/tok_live_1 -> 500 + fake "Token revoked!" toast -> false_optimistic_confirmation
     const r5 = await fetch(`${baseUrl}/api/tokens/tok_live_1`, { method: 'DELETE' });
+    await r5.body?.cancel();
     const fakeSuccessToast = createNode('TOAST', [0.7, 0.04, 0.25, 0.06], {
       semantic: 'success_toast',
       text: createTextSignalSync('Token revoked successfully'),
@@ -744,7 +748,8 @@ export async function runReferenceCalibrationServerTest() {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), 80);
     try {
-      await fetch(`${baseUrl}/api/workspace/sync`, { method: 'POST', signal: ac.signal });
+      const r6 = await fetch(`${baseUrl}/api/workspace/sync`, { method: 'POST', signal: ac.signal });
+      await r6.body?.cancel();
     } catch {
       timedOut = true;
     } finally {
@@ -784,6 +789,7 @@ export async function runReferenceCalibrationServerTest() {
       fetch(`${baseUrl}/api/orders/confirm`, { method: 'POST' }),
       fetch(`${baseUrl}/api/orders/confirm`, { method: 'POST' }),
     ]);
+    await Promise.all([o1.body?.cancel(), o2.body?.cancel()]);
     const orderToast = createNode('TOAST', [0.7, 0.04, 0.25, 0.06], {
       semantic: 'order_confirmed',
       text: createTextSignalSync('Order confirmed'),
@@ -888,6 +894,7 @@ export async function runReferenceCalibrationServerTest() {
       findings,
     };
   } finally {
+    server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
   }
 }
