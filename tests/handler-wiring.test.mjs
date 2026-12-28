@@ -1,5 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { COLAB_CARDS, ColabSessionManager } from '@mcptoolshop/colab-compute';
 
 import {
   computeStructuralAnchor,
@@ -14,6 +19,73 @@ import {
   buildAuditShardPlan,
   executeColabAuditBatch,
 } from '../scripts/colab-audit-shards.mjs';
+
+const execFileAsync = promisify(execFile);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const COLAB_CLI_PATH = path.resolve(__dirname, '../scripts/colab-audit-shards.mjs');
+
+async function runColabCli(args) {
+  try {
+    const { stdout, stderr } = await execFileAsync(process.execPath, [COLAB_CLI_PATH, ...args]);
+    return { code: 0, stdout, stderr };
+  } catch (err) {
+    return {
+      code: typeof err.code === 'number' ? err.code : 1,
+      stdout: err.stdout ?? '',
+      stderr: err.stderr ?? '',
+    };
+  }
+}
+
+function createStubColabExecutor({ onGenerate } = {}) {
+  const calls = [];
+  const executor = async (args, opts = {}) => {
+    calls.push({ args: [...args], hasStdin: Boolean(opts.stdin) });
+    const cmd = args[0];
+    if (cmd === 'sessions') {
+      return { code: 0, stdout: 'No active sessions\n', stderr: '' };
+    }
+    if (cmd === 'usage') {
+      return { code: 0, stdout: 'Balance: 50.0 CU\nRate: 0.0 CU/hr\n', stderr: '' };
+    }
+    if (cmd === 'new' || cmd === 'stop') {
+      return { code: 0, stdout: 'ok\n', stderr: '' };
+    }
+    if (cmd === 'exec') {
+      const stdin = opts.stdin ?? '';
+      const startMatch = stdin.match(/__CC_START_[0-9a-f]+__/);
+      const endMatch = stdin.match(/__CC_END_[0-9a-f]+__/);
+      const payloadMatch = stdin.match(/base64\.b64decode\("([^"]+)"\)/);
+      assert.ok(startMatch && endMatch && payloadMatch, 'Expected colab-compute sentinel Python wrapper');
+      const payload = JSON.parse(Buffer.from(payloadMatch[1], 'base64').toString('utf8'));
+
+      let responseObj;
+      if (payload && payload.path === '/api/generate') {
+        onGenerate?.(payload.body);
+        responseObj = {
+          status: 200,
+          body: {
+            model: payload.body.model,
+            response: `Audited: ${payload.body.prompt.slice(0, 48)}`,
+            done: true,
+            prompt_eval_count: 16,
+            eval_count: 8,
+          },
+        };
+      } else {
+        responseObj = { ok: true, model: payload?.model ?? '', pulled: false };
+      }
+      return {
+        code: 0,
+        stdout: `${startMatch[0]}${JSON.stringify(responseObj)}${endMatch[0]}\n`,
+        stderr: '',
+      };
+    }
+    return { code: 1, stdout: '', stderr: `Unexpected command: ${args.join(' ')}` };
+  };
+  return { executor, calls };
+}
 
 describe('Handler-Wiring (HW) 10-control live HTTP + WebSketch IR calibration suite', async () => {
   const validators = await createValidators();
@@ -207,5 +279,195 @@ describe('Handler-Wiring (HW) 10-control live HTTP + WebSketch IR calibration su
   it('cross-verifies committed handler-wiring evidence bundles', async () => {
     const res = await verifyCommittedHandlerWiringEvidence();
     assert.deepEqual(res.errors, []);
+  });
+
+  it('computes distinct minRateCuPerHr budgets for T4, A100, G4, and CPU and enforces real GPU caps', async () => {
+    const sampleMaps = [
+      {
+        mapId: 'surface-a',
+        target_url: 'http://127.0.0.1:4173/a',
+        websketch_capture_fingerprint: '0123456789abcdef',
+        websketch_layout_fingerprint: 'fedcba9876543210',
+        controls: Array.from({ length: 18 }, (_, i) => ({ node_id: String(i).padStart(16, '0') })),
+      },
+      {
+        mapId: 'surface-b',
+        target_url: 'http://127.0.0.1:4173/b',
+        websketch_capture_fingerprint: '1123456789abcdef',
+        websketch_layout_fingerprint: 'eedcba9876543210',
+        controls: Array.from({ length: 12 }, (_, i) => ({ node_id: String(i).padStart(16, '0') })),
+      },
+      {
+        mapId: 'surface-c',
+        target_url: 'http://127.0.0.1:4173/c',
+        websketch_capture_fingerprint: '2123456789abcdef',
+        websketch_layout_fingerprint: 'dedcba9876543210',
+        controls: Array.from({ length: 7 }, (_, i) => ({ node_id: String(i).padStart(16, '0') })),
+      },
+    ];
+
+    const t4 = buildAuditShardPlan(sampleMaps, { card: 'T4', workers: 2 });
+    const a100 = buildAuditShardPlan(sampleMaps, { card: 'A100', workers: 2 });
+    const g4 = buildAuditShardPlan(sampleMaps, { card: 'G4', workers: 2 });
+    const cpu = buildAuditShardPlan(sampleMaps, { card: 'CPU', workers: 2 });
+
+    // Max shard has 19 controls => 19 * 1.8 / 3600 = 0.0095 hr * 2 workers = 0.019 worker-hr
+    const expectedCu = (card) => Number((0.019 * COLAB_CARDS[card].minRateCuPerHr).toFixed(4));
+    assert.equal(t4.estimatedComputeUnits, expectedCu('T4'));
+    assert.equal(a100.estimatedComputeUnits, expectedCu('A100'));
+    assert.equal(g4.estimatedComputeUnits, expectedCu('G4'));
+    assert.equal(cpu.estimatedComputeUnits, expectedCu('CPU'));
+
+    // Strictly ordered: CPU < T4 < A100 < G4
+    assert.ok(cpu.estimatedComputeUnits < t4.estimatedComputeUnits);
+    assert.ok(t4.estimatedComputeUnits < a100.estimatedComputeUnits);
+    assert.ok(a100.estimatedComputeUnits < g4.estimatedComputeUnits);
+
+    // A cap between T4 and A100 allows T4 planning check but blocks A100 and G4
+    const midCap = Number(((t4.estimatedComputeUnits + a100.estimatedComputeUnits) / 2).toFixed(4));
+    await assert.rejects(
+      () => executeColabAuditBatch(sampleMaps, { card: 'A100', workers: 2, maxCu: midCap }),
+      /exceeds --max-cu cap/
+    );
+    await assert.rejects(
+      () => executeColabAuditBatch(sampleMaps, { card: 'G4', workers: 2, maxCu: midCap }),
+      /exceeds --max-cu cap/
+    );
+  });
+
+  it('rejects non-positive, NaN, and non-integer worker counts in buildAuditShardPlan', () => {
+    const sampleMaps = [
+      {
+        mapId: 'surface-a',
+        target_url: 'http://127.0.0.1:4173/a',
+        websketch_capture_fingerprint: '0123456789abcdef',
+        websketch_layout_fingerprint: 'fedcba9876543210',
+        controls: [{ node_id: '0000000000000001' }],
+      },
+    ];
+
+    for (const invalidWorkers of [NaN, 0, -1, 1.5, Infinity, 'abc', null]) {
+      assert.throws(
+        () => buildAuditShardPlan(sampleMaps, { workers: invalidWorkers }),
+        /Invalid --workers value/
+      );
+    }
+  });
+
+  it('executes sharded Ollama batch against a stubbed ColabExecutor and enforces capCu on the session manager', async () => {
+    const sampleMaps = [
+      {
+        mapId: 'surface-a',
+        target_url: 'http://127.0.0.1:4173/a',
+        websketch_capture_fingerprint: '0123456789abcdef',
+        websketch_layout_fingerprint: 'fedcba9876543210',
+        controls: Array.from({ length: 6 }, (_, i) => ({ node_id: String(i).padStart(16, '0') })),
+      },
+      {
+        mapId: 'surface-b',
+        target_url: 'http://127.0.0.1:4173/b',
+        websketch_capture_fingerprint: '1123456789abcdef',
+        websketch_layout_fingerprint: 'eedcba9876543210',
+        controls: Array.from({ length: 4 }, (_, i) => ({ node_id: String(i).padStart(16, '0') })),
+      },
+    ];
+
+    const generateRequests = [];
+    const { executor, calls } = createStubColabExecutor({
+      onGenerate: (body) => generateRequests.push(body),
+    });
+
+    const result = await executeColabAuditBatch(sampleMaps, {
+      card: 'A100',
+      workers: 2,
+      model: 'qwen2.5:14b',
+      maxCu: 1.5,
+      executor,
+    });
+
+    assert.equal(result.plan.card, 'A100');
+    assert.equal(result.plan.workerCount, 2);
+    assert.equal(result.summary.stopReason, 'completed');
+    assert.equal(result.summary.totalItems, 2);
+    assert.equal(result.summary.succeeded, 2);
+    assert.equal(result.summary.failed, 0);
+    assert.equal(result.summary.allSessionsStopped, true);
+    assert.equal(result.summary.workerCards.length, 2);
+    for (const worker of result.summary.workerCards) {
+      assert.equal(worker.card, 'A100');
+      assert.match(worker.session, /^ia-hw-shard-w\d+$/);
+    }
+
+    assert.equal(generateRequests.length, 2);
+    assert.ok(generateRequests.every((req) => req.model === 'qwen2.5:14b'));
+    assert.ok(generateRequests.some((req) => req.prompt.includes('http://127.0.0.1:4173/a')));
+    assert.ok(generateRequests.some((req) => req.prompt.includes('http://127.0.0.1:4173/b')));
+    assert.ok(calls.some((c) => c.args[0] === 'new' && c.args.includes('A100')));
+    assert.ok(calls.some((c) => c.args[0] === 'stop'));
+
+    // Verify capCu enforcement via an injected ColabSessionManager whose clock exceeds capCu mid-run
+    let clockMs = 1_700_000_000_000;
+    const { executor: capExecutor } = createStubColabExecutor({
+      onGenerate: () => {
+        // Advance 1 hour so A100 burn (5.3 CU/hr) exceeds capCu (1.0 CU)
+        clockMs += 3_600_000;
+      },
+    });
+    const cappedManager = new ColabSessionManager({
+      capCu: 1.0,
+      stopOnExit: true,
+      executor: capExecutor,
+      now: () => clockMs,
+    });
+
+    const cappedResult = await executeColabAuditBatch(sampleMaps, {
+      card: 'A100',
+      workers: 1,
+      maxCu: 1.0,
+      manager: cappedManager,
+    });
+    assert.equal(cappedManager.capCu, 1.0);
+    assert.equal(cappedResult.summary.stopReason, 'cap');
+    assert.equal(cappedResult.summary.succeeded, 1);
+    assert.equal(cappedResult.summary.allSessionsStopped, true);
+  });
+
+  it('validates CLI flags strictly, supports --help and --flag=value, and rejects invalid arguments', async () => {
+    const helpRes = await runColabCli(['--help']);
+    assert.equal(helpRes.code, 0);
+    assert.match(helpRes.stdout, /Usage:/);
+    assert.match(helpRes.stdout, /--plan/);
+    assert.match(helpRes.stdout, /--execute/);
+    assert.match(helpRes.stdout, /--max-cu/);
+
+    const spacePlan = await runColabCli(['--plan', '--card', 'A100', '--workers', '2']);
+    assert.equal(spacePlan.code, 0, spacePlan.stderr);
+    const eqPlan = await runColabCli(['--plan', '--card=A100', '--workers=2']);
+    assert.equal(eqPlan.code, 0, eqPlan.stderr);
+    assert.deepEqual(JSON.parse(eqPlan.stdout), JSON.parse(spacePlan.stdout));
+    assert.equal(JSON.parse(spacePlan.stdout).card, 'A100');
+
+    // --max-cu=0.0001 parses identically to --max-cu 0.0001 and hits pre-flight budget rejection
+    const eqMaxCu = await runColabCli(['--execute', '--max-cu=0.0001']);
+    const spaceMaxCu = await runColabCli(['--execute', '--max-cu', '0.0001']);
+    assert.notEqual(eqMaxCu.code, 0);
+    assert.notEqual(spaceMaxCu.code, 0);
+    assert.equal(eqMaxCu.stderr.trim(), spaceMaxCu.stderr.trim());
+    assert.match(eqMaxCu.stderr, /exceeds --max-cu cap/);
+
+    // Invalid flags, missing values, invalid worker counts, and unexpected positionals exit non-zero
+    const badInvocations = [
+      ['--bogus-unknown-flag'],
+      ['--workers', 'abc'],
+      ['--workers', '0'],
+      ['--workers'],
+      ['--card'],
+      ['unexpected-positional'],
+    ];
+    for (const args of badInvocations) {
+      const res = await runColabCli(args);
+      assert.notEqual(res.code, 0, `Expected non-zero exit for args: ${args.join(' ')}`);
+      assert.ok(res.stderr.trim().length > 0, `Expected error on stderr for args: ${args.join(' ')}`);
+    }
   });
 });

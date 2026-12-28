@@ -5,11 +5,11 @@ sidebar:
   order: 1
 ---
 
-This guide takes you from cloning the repo to invoking your first audit — about 15 minutes if you have Node 20+ and a Claude account.
+This guide takes you from cloning the repo to invoking your first audit — about 15 minutes if you have Node 22+ and a Claude account.
 
 ## Requirements
 
-- **Node.js ≥ 20** for the local verify tooling (schema validation, link check, shipcheck audit).
+- **Node.js ≥ 22** for the local verify tooling (schema validation, link check, shipcheck audit).
 - **Git** to clone the repo.
 - **[Claude](https://claude.ai)** (or a compatible AI runner) with browser-navigation MCP tools to actually invoke an audit. The audits themselves are markdown rubrics — they don't execute natively.
 
