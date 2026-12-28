@@ -45,7 +45,7 @@ npm install        # installs ajv, ajv-formats, glob (dev-only)
 npm run verify     # runs schema + link + shipcheck checks
 ```
 
-**आवश्यकताएं:** सत्यापन उपकरणों के लिए Node 20+। स्वयं ऑडिट प्लेटफ़ॉर्म-अज्ञेयवादी मार्कडाउन हैं।
+**आवश्यकताएं:** सत्यापन उपकरणों के लिए Node 22+। स्वयं ऑडिट प्लेटफ़ॉर्म-अज्ञेयवादी मार्कडाउन हैं।
 
 ## उपयोग
 

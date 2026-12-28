@@ -17,10 +17,21 @@ import { readFile, stat } from 'node:fs/promises';
 import { glob } from 'glob';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDirectRun, parseCliOrExit } from './cli-utils.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
+
+const USAGE = [
+  'Usage: node scripts/verify-links.mjs [options]',
+  '',
+  'Verifies that every relative and repo-root markdown link in every *.md file',
+  'in the repository resolves to an existing file.',
+  '',
+  'Options:',
+  '  -h, --help           Show this help message',
+].join('\n');
 
 const MD_GLOB = '**/*.md';
 const IGNORE = [
@@ -46,8 +57,32 @@ export function isAnchor(href) {
 
 export function stripAnchor(href) {
   if (typeof href !== 'string') return '';
-  const i = href.indexOf('#');
-  return i === -1 ? href : href.slice(0, i);
+  const hashIdx = href.indexOf('#');
+  const queryIdx = href.indexOf('?');
+  let cut = -1;
+  if (hashIdx !== -1 && queryIdx !== -1) {
+    cut = Math.min(hashIdx, queryIdx);
+  } else if (hashIdx !== -1) {
+    cut = hashIdx;
+  } else if (queryIdx !== -1) {
+    cut = queryIdx;
+  }
+  return cut === -1 ? href : href.slice(0, cut);
+}
+
+export function resolveLinkTarget(filePath, href, repoRoot = REPO_ROOT) {
+  const rawRel = stripAnchor(href);
+  if (!rawRel) return null;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(rawRel);
+  } catch {
+    decoded = rawRel;
+  }
+  if (decoded.startsWith('/')) {
+    return path.resolve(repoRoot, decoded.replace(/^\/+/, ''));
+  }
+  return path.resolve(path.dirname(filePath), decoded);
 }
 
 function blankPreservingNewlines(line) {
@@ -163,84 +198,155 @@ export function stripCode(content) {
   return lines.join('\n');
 }
 
+function isEscaped(str, index) {
+  let backslashes = 0;
+  for (let i = index - 1; i >= 0 && str[i] === '\\'; i--) {
+    backslashes++;
+  }
+  return backslashes % 2 === 1;
+}
+
+function skipOptionalWhitespace(content, start) {
+  let p = start;
+  let sawNewline = false;
+  while (p < content.length) {
+    const ch = content[p];
+    if (ch === ' ' || ch === '\t' || ch === '\r') {
+      p++;
+    } else if (ch === '\n' && !sawNewline) {
+      sawNewline = true;
+      p++;
+    } else {
+      break;
+    }
+  }
+  return p;
+}
+
+function parseInlineDestination(content, start) {
+  let p = skipOptionalWhitespace(content, start);
+  if (p >= content.length || content[p] === ')') return null;
+
+  let href = '';
+  if (content[p] === '<') {
+    const destStart = p + 1;
+    p = destStart;
+    while (p < content.length) {
+      const ch = content[p];
+      if (ch === '\\' && p + 1 < content.length) {
+        p += 2;
+        continue;
+      }
+      if (ch === '>') break;
+      if (ch === '<' || ch === '\n' || ch === '\r') return null;
+      p++;
+    }
+    if (p >= content.length || content[p] !== '>') return null;
+    href = content.slice(destStart, p);
+    p++; // consume '>'
+  } else {
+    const destStart = p;
+    let parenDepth = 0;
+    while (p < content.length) {
+      const ch = content[p];
+      if (ch === '\\' && p + 1 < content.length) {
+        p += 2;
+        continue;
+      }
+      if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') break;
+      if (ch === '(') {
+        parenDepth++;
+        if (parenDepth > 32) return null;
+        p++;
+        continue;
+      }
+      if (ch === ')') {
+        if (parenDepth === 0) break;
+        parenDepth--;
+        p++;
+        continue;
+      }
+      p++;
+    }
+    if (p === destStart || parenDepth !== 0) return null;
+    href = content.slice(destStart, p);
+  }
+
+  const afterDest = p;
+  p = skipOptionalWhitespace(content, afterDest);
+  if (p < content.length && content[p] === ')') {
+    return { href, endPos: p + 1 };
+  }
+
+  // Optional title: "..." | '...' | (...)
+  if (p > afterDest && p < content.length && (content[p] === '"' || content[p] === "'" || content[p] === '(')) {
+    const closeChar = content[p] === '(' ? ')' : content[p];
+    p++;
+    while (p < content.length) {
+      const ch = content[p];
+      if (ch === '\\' && p + 1 < content.length) {
+        p += 2;
+        continue;
+      }
+      if (ch === closeChar) break;
+      if (ch === '\n' && p + 1 < content.length && content[p + 1] === '\n') return null;
+      p++;
+    }
+    if (p >= content.length || content[p] !== closeChar) return null;
+    p = skipOptionalWhitespace(content, p + 1);
+    if (p < content.length && content[p] === ')') {
+      return { href, endPos: p + 1 };
+    }
+  }
+
+  return null;
+}
+
 export function extractLinks(raw) {
   const content = stripCode(raw);
   const links = [];
-  let searchFrom = 0;
+  const lastCloseParen = content.lastIndexOf(')');
 
-  while (searchFrom < content.length) {
-    const mid = content.indexOf('](', searchFrom);
-    if (mid === -1) break;
-
-    // Walk backward from `mid` to find matching `[` without crossing `]` or `[`
-    let openBracket = -1;
-    for (let i = mid - 1; i >= 0; i--) {
+  if (lastCloseParen !== -1) {
+    const bracketStack = [];
+    for (let i = 0; i < content.length; i++) {
       const ch = content[i];
-      if (ch === ']') break;
+      if (ch === '\\' && i + 1 < content.length) {
+        i++;
+        continue;
+      }
       if (ch === '[') {
-        openBracket = i;
-        break;
+        bracketStack.push(i);
+        continue;
       }
-    }
-
-    if (openBracket === -1) {
-      searchFrom = mid + 2;
-      continue;
-    }
-
-    const hrefStart = mid + 2;
-    if (hrefStart >= content.length) break;
-
-    // Href cannot start with whitespace or `)`
-    const first = content[hrefStart];
-    if (first === ')' || first === ' ' || first === '\t' || first === '\r' || first === '\n') {
-      searchFrom = mid + 2;
-      continue;
-    }
-
-    let pos = hrefStart;
-    while (pos < content.length) {
-      const ch = content[pos];
-      if (ch === ')' || ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') break;
-      pos++;
-    }
-
-    if (pos >= content.length) {
-      searchFrom = mid + 2;
-      continue;
-    }
-
-    const href = content.slice(hrefStart, pos);
-    let validClose = false;
-    let endPos = pos;
-
-    if (content[pos] === ')') {
-      validClose = true;
-      endPos = pos + 1;
-    } else {
-      // Optional title: \s+"[^"]*"
-      let ws = pos;
-      while (ws < content.length && (content[ws] === ' ' || content[ws] === '\t' || content[ws] === '\r' || content[ws] === '\n')) {
-        ws++;
-      }
-      if (ws > pos && ws < content.length && content[ws] === '"') {
-        const closeQuote = content.indexOf('"', ws + 1);
-        if (closeQuote !== -1 && closeQuote + 1 < content.length && content[closeQuote + 1] === ')') {
-          validClose = true;
-          endPos = closeQuote + 2;
+      if (ch === ']') {
+        if (bracketStack.length === 0) continue;
+        const openBracket = bracketStack.pop();
+        if (i + 1 < content.length && content[i + 1] === '(' && i + 2 <= lastCloseParen) {
+          const parsed = parseInlineDestination(content, i + 2);
+          if (parsed) {
+            const isImage =
+              openBracket > 0 &&
+              content[openBracket - 1] === '!' &&
+              !isEscaped(content, openBracket - 1);
+            const text = content.slice(openBracket + 1, i);
+            links.push({ isImage, text, href: parsed.href });
+            i = parsed.endPos - 1;
+          }
         }
       }
     }
+  }
 
-    if (!validClose) {
-      searchFrom = mid + 2;
-      continue;
-    }
-
-    const isImage = openBracket > 0 && content[openBracket - 1] === '!';
-    const text = content.slice(openBracket + 1, mid);
-    links.push({ isImage, text, href });
-    searchFrom = endPos;
+  // Reference-style link definitions: [label]: destination "optional title"
+  const refDefRe = /^ {0,3}\[([^\]\n]+)\]:[ \t]*(?:<([^<>\r\n]+)>|([^\s<>]+))(?=[ \t]*(?:$|\r|["'(]))/;
+  for (const line of content.split('\n')) {
+    const match = line.match(refDefRe);
+    if (!match) continue;
+    const label = match[1].trim();
+    const href = match[2] ?? match[3];
+    if (!label || !href || label.includes('[')) continue;
+    links.push({ isImage: false, text: label, href });
   }
 
   return links;
@@ -255,8 +361,8 @@ async function pathExists(p) {
   }
 }
 
-export async function main() {
-  const files = await glob(MD_GLOB, { cwd: REPO_ROOT, absolute: true, ignore: IGNORE });
+export async function main(repoRoot = REPO_ROOT) {
+  const files = await glob(MD_GLOB, { cwd: repoRoot, absolute: true, ignore: IGNORE });
   if (files.length === 0) {
     console.error('No markdown files found.');
     process.exit(1);
@@ -265,18 +371,16 @@ export async function main() {
   let broken = 0;
   let checked = 0;
   for (const file of files) {
-    const rel = path.relative(REPO_ROOT, file);
+    const rel = path.relative(repoRoot, file);
     const raw = await readFile(file, 'utf8');
-    const dir = path.dirname(file);
 
     for (const { href } of extractLinks(raw)) {
       if (isExternal(href) || isAnchor(href)) continue;
 
-      const targetRel = stripAnchor(href);
-      if (!targetRel) continue;
+      const target = resolveLinkTarget(file, href, repoRoot);
+      if (!target) continue;
 
       checked++;
-      const target = path.resolve(dir, targetRel);
       // eslint-disable-next-line no-await-in-loop
       const exists = await pathExists(target);
       if (!exists) {
@@ -293,8 +397,8 @@ export async function main() {
   console.log(`All ${checked} relative link(s) resolve across ${files.length} markdown file(s).`);
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
-if (isMain) {
+if (isDirectRun(import.meta.url)) {
+  parseCliOrExit({ usage: USAGE });
   main().catch((err) => {
     console.error('Unexpected error:', err);
     process.exit(2);

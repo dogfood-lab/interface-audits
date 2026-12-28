@@ -34,7 +34,7 @@
 
 ## C. Operator Docs
 
-- [x] `[all]` README current (2026-05-12) — what it does, install/setup (`npm install` for dev verify; audits otherwise consumed as plain markdown), usage (skills invoked via Claude or compatible runner), supported platforms (Node 20+ for verify tooling; markdown-only consumption is platform-agnostic). See [`README.md`](README.md).
+- [x] `[all]` README current (2026-05-12) — what it does, install/setup (`npm install` for dev verify; audits otherwise consumed as plain markdown), usage (skills invoked via Claude or compatible runner), supported platforms (Node 22+ for verify tooling; markdown-only consumption is platform-agnostic). See [`README.md`](README.md).
 - [x] `[all]` CHANGELOG.md (Keep a Changelog format) (2026-05-12) — see [`CHANGELOG.md`](CHANGELOG.md) (monorepo) and [`audits/cognitive-load/CHANGELOG.md`](audits/cognitive-load/CHANGELOG.md) (per-audit). Both use `[version] - YYYY-MM-DD` headings with `Added` / `Changed` / `Security` / `Status` / `Evidence` subsections.
 - [x] `[all]` LICENSE file present and repo states support status (2026-12-15) — MIT. See [`LICENSE`](LICENSE). Supported versions stated in [`SECURITY.md`](SECURITY.md): `0.4.x` Yes, `< 0.4` No.
 - [ ] `[cli]` SKIP: no CLI yet. When a runner CLI ships, `--help` must be accurate per shipcheck C4.
@@ -49,7 +49,7 @@
 - [x] `[all]` Dependency scanning runs in CI (2026-05-12) — `npm audit --audit-level=high` runs in CI (`.github/workflows/verify.yml`), and Dependabot opens weekly PRs (`.github/dependabot.yml`).
 - [x] `[all]` Automated dependency update mechanism exists (2026-05-12) — [`.github/dependabot.yml`](.github/dependabot.yml) covers `github-actions` and `npm` ecosystems, weekly schedule.
 - [x] `[npm]` Clean `npm pack --dry-run` tarball & OIDC provenance (2026-12-15) — [`package.json`](package.json) sets `"files": ["audits/", "shared/", ".brand/", "SECURITY.md", "CHANGELOG.md", "ROADMAP.md", "SHIP_GATE.md", "SCORECARD.md"]` and publishes `@dogfood-lab/interface-audits` via npm Trusted Publishing (OIDC) in `.github/workflows/release.yml`.
-- [x] `[npm]` `engines.node` set (2026-05-12) — `engines.node: ">=20"` in [`package.json`](package.json).
+- [x] `[npm]` `engines.node` set (2026-05-12) — `engines.node: ">=22.0.0"` in [`package.json`](package.json).
 - [x] `[npm]` Lockfile committed (2026-05-12) — `package-lock.json` committed at repo root.
 - [ ] `[vsix]` SKIP: not a VS Code extension.
 - [ ] `[desktop]` SKIP: not a desktop app.

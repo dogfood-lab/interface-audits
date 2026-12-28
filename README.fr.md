@@ -45,7 +45,7 @@ npm install        # installs ajv, ajv-formats, glob (dev-only)
 npm run verify     # runs schema + link + shipcheck checks
 ```
 
-**Prérequis :** Node 20+ pour les outils de vérification. Les audits eux-mêmes sont indépendants de la plateforme et au format Markdown.
+**Prérequis :** Node 22+ pour les outils de vérification. Les audits eux-mêmes sont indépendants de la plateforme et au format Markdown.
 
 ## Utilisation
 

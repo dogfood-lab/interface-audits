@@ -48,7 +48,7 @@ npm run verify     # runs schema + HW calibration + link + fuzz + shipcheck chec
 npm run colab:plan # optional $0 offline T4 shard plan across multi-route control maps
 ```
 
-**Requirements:** Node 20+ for the verify tooling. The audits themselves are platform-agnostic markdown.
+**Requirements:** Node 22+ for the verify tooling. The audits themselves are platform-agnostic markdown.
 
 ## Usage
 
