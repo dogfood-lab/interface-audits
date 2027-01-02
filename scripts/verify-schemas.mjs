@@ -16,7 +16,7 @@
  * Run: `node scripts/verify-schemas.mjs`  or  `npm run verify:schemas`
  */
 
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, realpathSync, statSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { glob } from 'glob';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -47,6 +47,26 @@ const HW_WIRING_MAP_SCHEMA_PATH = path.join(
 );
 const SCORECARD_GLOB = 'audits/*/evidence/*/*-scorecard.json';
 const HW_WIRING_MAP_GLOB = 'audits/handler-wiring/evidence/*/control-wiring-map.json';
+
+function isPathInsideRoot(targetPath, rootDir) {
+  const absRoot = path.resolve(rootDir);
+  const absTarget = path.resolve(targetPath);
+  const normRoot = process.platform === 'win32' ? absRoot.toLowerCase() : absRoot;
+  const normTarget = process.platform === 'win32' ? absTarget.toLowerCase() : absTarget;
+  const rel = path.relative(normRoot, normTarget);
+  if (rel === '') return true;
+  if (path.isAbsolute(rel)) return false;
+  return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !rel.startsWith('../');
+}
+
+function isAbsoluteRubricPath(raw) {
+  return (
+    path.isAbsolute(raw) ||
+    raw.startsWith('/') ||
+    raw.startsWith('\\') ||
+    /^[A-Za-z]:[/\\]/.test(raw)
+  );
+}
 
 async function loadJson(p) {
   return JSON.parse(await readFile(p, 'utf8'));
@@ -276,26 +296,50 @@ export function validateScorecardDocument(
     }
 
     if (typeof doc.rubric_path === 'string') {
-      if (doc.rubric_path.trim() === '') {
+      const trimmedRubric = doc.rubric_path.trim();
+      if (trimmedRubric === '') {
         scorecardErrors.push('/rubric_path must be a non-empty relative path');
+      } else if (isAbsoluteRubricPath(trimmedRubric)) {
+        scorecardErrors.push(
+          `/rubric_path '${doc.rubric_path}' must be a relative path inside the repository`
+        );
       } else {
-        const repoRoot = options.repoRoot ?? REPO_ROOT;
+        const repoRoot = path.resolve(options.repoRoot ?? REPO_ROOT);
         const baseDir = options.scorecardPath
           ? path.dirname(options.scorecardPath)
           : options.baseDir ??
             (auditSlug ? path.join(repoRoot, 'audits', auditSlug, 'evidence', '_synthetic') : null);
         if (baseDir) {
-          const resolvedRubric = path.resolve(baseDir, doc.rubric_path);
-          let isExistingFile = false;
-          try {
-            isExistingFile = existsSync(resolvedRubric) && statSync(resolvedRubric).isFile();
-          } catch {
-            isExistingFile = false;
-          }
-          if (!isExistingFile) {
+          const resolvedRubric = path.resolve(baseDir, trimmedRubric);
+          if (!isPathInsideRoot(resolvedRubric, repoRoot)) {
             scorecardErrors.push(
-              `/rubric_path '${doc.rubric_path}' does not resolve to an existing file`
+              `/rubric_path '${doc.rubric_path}' escapes repository root`
             );
+          } else {
+            let isExistingFile = false;
+            let escapedViaSymlink = false;
+            try {
+              if (existsSync(resolvedRubric) && statSync(resolvedRubric).isFile()) {
+                const realRoot = existsSync(repoRoot) ? realpathSync(repoRoot) : repoRoot;
+                const realRubric = realpathSync(resolvedRubric);
+                if (!isPathInsideRoot(realRubric, realRoot)) {
+                  escapedViaSymlink = true;
+                } else {
+                  isExistingFile = true;
+                }
+              }
+            } catch {
+              isExistingFile = false;
+            }
+            if (escapedViaSymlink) {
+              scorecardErrors.push(
+                `/rubric_path '${doc.rubric_path}' escapes repository root via symlink`
+              );
+            } else if (!isExistingFile) {
+              scorecardErrors.push(
+                `/rubric_path '${doc.rubric_path}' does not resolve to an existing file`
+              );
+            }
           }
         }
       }

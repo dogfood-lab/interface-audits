@@ -727,4 +727,72 @@ describe('CLI entrypoint symlink and strict flag handling', () => {
       }
     }
   });
+
+  it('ded74f92: verify-links and verify-schemas reject relative path escapes and absolute rubric_path', async () => {
+    const tmpBase = await mkdtemp(path.join(os.tmpdir(), 'ia-escape-'));
+    const repoDir = path.join(tmpBase, 'repo');
+    const outsideFile = path.join(tmpBase, 'outside-secret.md');
+    try {
+      await mkdir(path.join(repoDir, 'docs'), { recursive: true });
+      await writeFile(outsideFile, '# Outside Secret\n', 'utf8');
+      await writeFile(
+        path.join(repoDir, 'docs', 'index.md'),
+        '[Escape](../../outside-secret.md)\n',
+        'utf8'
+      );
+
+      // 1. verify-links must fail when a relative link escapes repoRoot to an existing host file
+      const linksUrl = pathToFileURL(path.join(REPO_ROOT, 'scripts/verify-links.mjs')).href;
+      const escRes = await runNodeAsync([
+        '--input-type=module',
+        '-e',
+        `import { main } from ${JSON.stringify(linksUrl)}; await main(${JSON.stringify(repoDir)});`,
+      ]);
+      assert.equal(escRes.status, 1, `Expected exit 1 for escaping link, got ${escRes.status}`);
+      assert.match(escRes.stderr, /escapes repository root/);
+
+      // 2. verify-schemas must reject absolute and repo-escaping rubric_path values
+      const validators = await createValidators();
+      const baseDoc = {
+        audit_id: 'cd-20261215-escape',
+        rubric_version: 'v0.1.0',
+        rubric_path: '../../../../../../outside-secret.md',
+        target: { type: 'url', value: 'https://example.com' },
+        context: { user_type: 'developer', task: 'check escape' },
+        sections: { evidence: { status: 'pass', finding_ids: [] } },
+        summary: {
+          overall_status: 'audited_clean',
+          critical_count: 0,
+          high_count: 0,
+          medium_count: 0,
+          low_count: 0,
+          sections_passed: 1,
+          sections_warned: 0,
+          sections_failed: 0,
+        },
+        findings: [],
+      };
+      const relEscape = validateScorecardDocument(baseDoc, validators, {
+        auditSlug: 'color-dependence',
+        repoRoot: repoDir,
+        scorecardPath: path.join(repoDir, 'audits', 'color-dependence', 'evidence', 'r1', 'cd-scorecard.json'),
+      });
+      assert.equal(relEscape.ok, false);
+      assert.ok(relEscape.scorecardErrors.some((e) => e.includes('escapes repository root')));
+
+      const absRubric = validateScorecardDocument(
+        { ...baseDoc, rubric_path: outsideFile },
+        validators,
+        {
+          auditSlug: 'color-dependence',
+          repoRoot: repoDir,
+          scorecardPath: path.join(repoDir, 'audits', 'color-dependence', 'evidence', 'r1', 'cd-scorecard.json'),
+        }
+      );
+      assert.equal(absRubric.ok, false);
+      assert.ok(absRubric.scorecardErrors.some((e) => e.includes('must be a relative path')));
+    } finally {
+      await rm(tmpBase, { recursive: true, force: true });
+    }
+  });
 });

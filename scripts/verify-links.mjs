@@ -13,7 +13,7 @@
  * Run: `node scripts/verify-links.mjs`  or  `npm run verify:links`
  */
 
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, realpath, stat } from 'node:fs/promises';
 import { glob } from 'glob';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,6 +70,17 @@ export function stripAnchor(href) {
   return cut === -1 ? href : href.slice(0, cut);
 }
 
+export function isPathInsideRoot(targetPath, rootDir = REPO_ROOT) {
+  const absRoot = path.resolve(rootDir);
+  const absTarget = path.resolve(targetPath);
+  const normRoot = process.platform === 'win32' ? absRoot.toLowerCase() : absRoot;
+  const normTarget = process.platform === 'win32' ? absTarget.toLowerCase() : absTarget;
+  const rel = path.relative(normRoot, normTarget);
+  if (rel === '') return true;
+  if (path.isAbsolute(rel)) return false;
+  return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !rel.startsWith('../');
+}
+
 export function resolveLinkTarget(filePath, href, repoRoot = REPO_ROOT) {
   const rawRel = stripAnchor(href);
   if (!rawRel) return null;
@@ -79,8 +90,12 @@ export function resolveLinkTarget(filePath, href, repoRoot = REPO_ROOT) {
   } catch {
     decoded = rawRel;
   }
+  const absRoot = path.resolve(repoRoot);
+  if (/^[A-Za-z]:[/\\]/.test(decoded) || decoded.startsWith('\\\\')) {
+    return path.resolve(decoded);
+  }
   if (decoded.startsWith('/')) {
-    return path.resolve(repoRoot, decoded.replace(/^\/+/, ''));
+    return path.resolve(absRoot, decoded.replace(/^\/+/, ''));
   }
   return path.resolve(path.dirname(filePath), decoded);
 }
@@ -352,40 +367,90 @@ export function extractLinks(raw) {
   return links;
 }
 
-async function pathExists(p) {
-  try {
-    await stat(p);
-    return true;
-  } catch {
-    return false;
+const READ_CONCURRENCY = 16;
+
+async function pathExistsInsideRoot(targetPath, realRoot, existsCache) {
+  const cacheKey = process.platform === 'win32' ? targetPath.toLowerCase() : targetPath;
+  let pending = existsCache.get(cacheKey);
+  if (!pending) {
+    pending = (async () => {
+      try {
+        await stat(targetPath);
+        const realTarget = await realpath(targetPath);
+        return isPathInsideRoot(realTarget, realRoot);
+      } catch {
+        return false;
+      }
+    })();
+    existsCache.set(cacheKey, pending);
   }
+  return pending;
 }
 
 export async function main(repoRoot = REPO_ROOT) {
-  const files = await glob(MD_GLOB, { cwd: repoRoot, absolute: true, ignore: IGNORE });
+  const absRoot = path.resolve(repoRoot);
+  let realRoot = absRoot;
+  try {
+    realRoot = await realpath(absRoot);
+  } catch {
+    realRoot = absRoot;
+  }
+
+  const files = (await glob(MD_GLOB, { cwd: absRoot, absolute: true, ignore: IGNORE })).sort();
   if (files.length === 0) {
     console.error('No markdown files found.');
     process.exit(1);
   }
 
+  // 541ab47a + ded74f92: Read markdown files concurrently and deduplicate stat+realpath
+  // containment checks across shared link targets while preserving deterministic order.
+  const existsCache = new Map();
+  const perFileResults = new Array(files.length);
+  let nextIdx = 0;
+  const workerCount = Math.min(READ_CONCURRENCY, files.length);
+
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (true) {
+        const idx = nextIdx++;
+        if (idx >= files.length) return;
+        const file = files[idx];
+        const rel = path.relative(absRoot, file);
+        const raw = await readFile(file, 'utf8');
+        const extracted = extractLinks(raw);
+
+        const linkChecks = [];
+        for (const { href } of extracted) {
+          if (isExternal(href) || isAnchor(href)) continue;
+          const target = resolveLinkTarget(file, href, absRoot);
+          if (!target) continue;
+          linkChecks.push({ href, target });
+        }
+
+        const outcomes = await Promise.all(
+          linkChecks.map(async ({ href, target }) => {
+            if (!isPathInsideRoot(target, absRoot)) {
+              return { href, ok: false, escaped: true };
+            }
+            const ok = await pathExistsInsideRoot(target, realRoot, existsCache);
+            return { href, ok, escaped: false };
+          })
+        );
+
+        perFileResults[idx] = { rel, outcomes };
+      }
+    })
+  );
+
   let broken = 0;
   let checked = 0;
-  for (const file of files) {
-    const rel = path.relative(repoRoot, file);
-    const raw = await readFile(file, 'utf8');
-
-    for (const { href } of extractLinks(raw)) {
-      if (isExternal(href) || isAnchor(href)) continue;
-
-      const target = resolveLinkTarget(file, href, repoRoot);
-      if (!target) continue;
-
+  for (const { rel, outcomes } of perFileResults) {
+    for (const { href, ok, escaped } of outcomes) {
       checked++;
-      // eslint-disable-next-line no-await-in-loop
-      const exists = await pathExists(target);
-      if (!exists) {
+      if (!ok) {
         broken++;
-        console.error(`[BROKEN] ${rel} -> ${href}`);
+        const suffix = escaped ? ' (escapes repository root)' : '';
+        console.error(`[BROKEN] ${rel} -> ${href}${suffix}`);
       }
     }
   }
