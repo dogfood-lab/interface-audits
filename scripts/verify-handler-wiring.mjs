@@ -964,18 +964,47 @@ export async function verifyCommittedHandlerWiringEvidence(repoRoot = REPO_ROOT)
       continue;
     }
 
-    const controlsById = new Map(mapDoc.controls.map((c) => [c.node_id, c]));
-    if (controlsById.size !== mapDoc.controls.length) {
-      errors.push(`${runId}: duplicate node_id detected in control-wiring-map.json`);
+    const controlsById = new Map();
+    let duplicateNodeReported = false;
+    for (let idx = 0; idx < mapDoc.controls.length; idx++) {
+      const c = mapDoc.controls[idx];
+      if (!c || typeof c !== 'object' || Array.isArray(c) || typeof c.node_id !== 'string' || !c.node_id) {
+        errors.push(`${runId}: control-wiring-map.json control[${idx}] is malformed (missing valid node_id)`);
+        continue;
+      }
+      if (controlsById.has(c.node_id)) {
+        if (!duplicateNodeReported) {
+          errors.push(`${runId}: duplicate node_id detected in control-wiring-map.json`);
+          duplicateNodeReported = true;
+        }
+        continue;
+      }
+      if (
+        !c.structural_anchor ||
+        typeof c.structural_anchor !== 'object' ||
+        typeof c.structural_anchor.anchor_hash !== 'string' ||
+        !c.structural_anchor.anchor_hash
+      ) {
+        errors.push(
+          `${runId}: control-wiring-map.json control ${c.node_id} missing valid structural_anchor.anchor_hash`
+        );
+      }
+      controlsById.set(c.node_id, c);
     }
 
-    const findingIds = new Set(
-      (Array.isArray(scDoc.findings) ? scDoc.findings : [])
-        .map((f) => f?.id)
-        .filter((id) => typeof id === 'string')
-    );
+    const rawFindings = Array.isArray(scDoc.findings) ? scDoc.findings : [];
+    const findingsById = new Map();
+    for (let idx = 0; idx < rawFindings.length; idx++) {
+      const f = rawFindings[idx];
+      if (!f || typeof f !== 'object' || Array.isArray(f) || typeof f.id !== 'string' || !f.id) {
+        errors.push(`${runId}: scorecard finding[${idx}] is malformed (missing valid id)`);
+        continue;
+      }
+      findingsById.set(f.id, f);
+    }
 
     const ledger = scDoc.coverage_ledger;
+    const ledgerReferencedFindingIds = new Set();
     if (!ledger || typeof ledger !== 'object') {
       errors.push(`${runId}: missing coverage_ledger on handler-wiring-scorecard.json`);
     } else if (!Array.isArray(ledger.entries)) {
@@ -1001,22 +1030,58 @@ export async function verifyCommittedHandlerWiringEvidence(repoRoot = REPO_ROOT)
         } else {
           seenEntryIds.add(entry.node_id);
         }
-        if (!controlsById.has(entry.node_id)) {
+        const mappedControl = controlsById.get(entry.node_id);
+        if (!mappedControl) {
           errors.push(
             `${runId}: coverage_ledger entry references unknown node_id ${entry.node_id}`
           );
         }
+        // 4567f019: Cross-verify exemption status against control-wiring-map.json
+        // so forged coverage ledgers cannot hide failing controls as exempt_external.
         if (entry.actuation_status === 'exempt_external') {
           actualExempt++;
+          if (mappedControl && mappedControl.mapping_status !== 'exempt_external_nav') {
+            errors.push(
+              `${runId}: coverage_ledger entry ${entry.node_id} claims exempt_external but control-wiring-map mapping_status is '${mappedControl.mapping_status ?? 'undefined'}' (expected 'exempt_external_nav')`
+            );
+          }
         } else if (entry.actuation_status === 'tested') {
           actualTested++;
         }
-        for (const fid of Array.isArray(entry.finding_ids) ? entry.finding_ids : []) {
-          if (!findingIds.has(fid)) {
+
+        const entryFids = Array.isArray(entry.finding_ids) ? entry.finding_ids : [];
+        if (entry.actuation_status === 'exempt_external' && entryFids.length > 0) {
+          errors.push(
+            `${runId}: coverage_ledger entry ${entry.node_id} is exempt_external but lists finding_ids (${entryFids.join(', ')})`
+          );
+        }
+        for (const fid of entryFids) {
+          const finding = findingsById.get(fid);
+          if (!finding) {
             errors.push(
               `${runId}: coverage_ledger entry ${entry.node_id} references unknown finding_id ${fid}`
             );
+            continue;
           }
+          ledgerReferencedFindingIds.add(fid);
+          const refNodeId = finding.control_ref && typeof finding.control_ref === 'object'
+            ? finding.control_ref.node_id
+            : undefined;
+          if (refNodeId !== undefined && refNodeId !== entry.node_id) {
+            errors.push(
+              `${runId}: coverage_ledger entry ${entry.node_id} lists finding ${fid} whose control_ref.node_id is ${refNodeId} (swapped finding)`
+            );
+          }
+        }
+        if (entryFids.length > 0 && entry.verdict === 'pass') {
+          errors.push(
+            `${runId}: coverage_ledger entry ${entry.node_id} has verdict 'pass' despite linked finding(s): ${entryFids.join(', ')}`
+          );
+        }
+        if (entry.verdict === 'fail' && entryFids.length === 0) {
+          errors.push(
+            `${runId}: coverage_ledger entry ${entry.node_id} has verdict 'fail' with no linked finding_ids`
+          );
         }
       }
 
@@ -1027,10 +1092,10 @@ export async function verifyCommittedHandlerWiringEvidence(repoRoot = REPO_ROOT)
       }
 
       const expectedInitial = mapDoc.controls.filter(
-        (c) => c.discovery_phase !== 'dynamic_diff_reveal'
+        (c) => c && typeof c === 'object' && c.discovery_phase !== 'dynamic_diff_reveal'
       ).length;
       const expectedDynamic = mapDoc.controls.filter(
-        (c) => c.discovery_phase === 'dynamic_diff_reveal'
+        (c) => c && typeof c === 'object' && c.discovery_phase === 'dynamic_diff_reveal'
       ).length;
       const expectedTotalInScope = mapDoc.controls.length - actualExempt;
       const expectedCoverageRatio =
@@ -1053,9 +1118,10 @@ export async function verifyCommittedHandlerWiringEvidence(repoRoot = REPO_ROOT)
       }
     }
 
-    for (const finding of scDoc.findings ?? []) {
+    for (const finding of rawFindings) {
+      if (!finding || typeof finding !== 'object' || Array.isArray(finding)) continue;
       const ref = finding.control_ref;
-      if (!ref) {
+      if (!ref || typeof ref !== 'object') {
         errors.push(`${runId}: finding ${finding.id} missing control_ref`);
         continue;
       }
@@ -1064,9 +1130,24 @@ export async function verifyCommittedHandlerWiringEvidence(repoRoot = REPO_ROOT)
         errors.push(`${runId}: finding ${finding.id} references unknown node_id ${ref.node_id}`);
         continue;
       }
-      if (mapped.structural_anchor.anchor_hash !== ref.anchor_hash) {
+      const expectedAnchor =
+        mapped.structural_anchor && typeof mapped.structural_anchor === 'object'
+          ? mapped.structural_anchor.anchor_hash
+          : undefined;
+      if (typeof expectedAnchor === 'string' && expectedAnchor !== ref.anchor_hash) {
         errors.push(
-          `${runId}: finding ${finding.id} anchor_hash (${ref.anchor_hash}) != control-wiring-map anchor_hash (${mapped.structural_anchor.anchor_hash})`
+          `${runId}: finding ${finding.id} anchor_hash (${ref.anchor_hash}) != control-wiring-map anchor_hash (${expectedAnchor})`
+        );
+      }
+      if (
+        ledger &&
+        typeof ledger === 'object' &&
+        Array.isArray(ledger.entries) &&
+        typeof finding.id === 'string' &&
+        !ledgerReferencedFindingIds.has(finding.id)
+      ) {
+        errors.push(
+          `${runId}: finding ${finding.id} (node_id ${ref.node_id}) is detached from coverage_ledger.entries`
         );
       }
     }

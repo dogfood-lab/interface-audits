@@ -985,4 +985,128 @@ describe('Handler-Wiring (HW) 10-control live HTTP + WebSketch IR calibration su
       assert.ok(res.stderr.trim().length > 0, `Expected error on stderr for args: ${args.join(' ')}`);
     }
   });
+
+  it('rejects forged exempt_external, swapped/detached findings, verdict mismatches, and malformed entries (4567f019)', async () => {
+    const validMap = {
+      controls: [
+        {
+          node_id: '0000000000000001',
+          mapping_status: 'mapped_http_route',
+          discovery_phase: 'initial_capture',
+          structural_anchor: { anchor_hash: 'aaaa1111bbbb2222' },
+        },
+        {
+          node_id: '0000000000000002',
+          mapping_status: 'mapped_http_route',
+          discovery_phase: 'initial_capture',
+          structural_anchor: { anchor_hash: 'cccc3333dddd4444' },
+        },
+      ],
+    };
+
+    // 1. Forged exempt_external on a non-exempt control + verdict/finding mismatches
+    await withEvidenceFixture(
+      'neg-forged-exempt-and-swapped',
+      validMap,
+      {
+        coverage_ledger: {
+          initial_mapped_controls: 2,
+          dynamically_discovered_controls: 0,
+          exempt_out_of_origin_controls: 1,
+          total_in_scope_controls: 1,
+          tested_controls: 1,
+          coverage_ratio: 1,
+          entries: [
+            {
+              node_id: '0000000000000001',
+              actuation_status: 'exempt_external',
+              verdict: 'pass',
+              finding_ids: [],
+            },
+            {
+              node_id: '0000000000000002',
+              actuation_status: 'tested',
+              verdict: 'pass',
+              finding_ids: ['HW-01'],
+            },
+          ],
+        },
+        findings: [
+          {
+            id: 'HW-01',
+            control_ref: { node_id: '0000000000000001', anchor_hash: 'aaaa1111bbbb2222' },
+          },
+          {
+            id: 'HW-02',
+            control_ref: { node_id: '0000000000000002', anchor_hash: 'cccc3333dddd4444' },
+          },
+        ],
+      },
+      async (tempRoot) => {
+        const res = await verifyCommittedHandlerWiringEvidence(tempRoot);
+        assert.ok(
+          res.errors.some((e) => e.includes('claims exempt_external')),
+          JSON.stringify(res.errors)
+        );
+        assert.ok(
+          res.errors.some((e) => e.includes('swapped finding')),
+          JSON.stringify(res.errors)
+        );
+        assert.ok(
+          res.errors.some((e) => e.includes("has verdict 'pass' despite linked finding")),
+          JSON.stringify(res.errors)
+        );
+        assert.ok(
+          res.errors.some((e) => e.includes('HW-02') && e.includes('detached from coverage_ledger.entries')),
+          JSON.stringify(res.errors)
+        );
+      }
+    );
+
+    // 2. verdict 'fail' with no linked finding_ids
+    await withEvidenceFixture(
+      'neg-fail-without-finding',
+      validMap,
+      {
+        coverage_ledger: {
+          initial_mapped_controls: 2,
+          dynamically_discovered_controls: 0,
+          exempt_out_of_origin_controls: 0,
+          total_in_scope_controls: 2,
+          tested_controls: 2,
+          coverage_ratio: 1,
+          entries: [
+            { node_id: '0000000000000001', actuation_status: 'tested', verdict: 'fail', finding_ids: [] },
+            { node_id: '0000000000000002', actuation_status: 'tested', verdict: 'pass', finding_ids: [] },
+          ],
+        },
+        findings: [],
+      },
+      async (tempRoot) => {
+        const res = await verifyCommittedHandlerWiringEvidence(tempRoot);
+        assert.ok(
+          res.errors.some((e) => e.includes("has verdict 'fail' with no linked finding_ids")),
+          JSON.stringify(res.errors)
+        );
+      }
+    );
+
+    // 3. Malformed null controls/findings return errors without throwing TypeError
+    await withEvidenceFixture(
+      'neg-malformed-entries',
+      { controls: [null, { node_id: '0000000000000001' }] },
+      {
+        coverage_ledger: {
+          entries: [null, { node_id: '0000000000000001', actuation_status: 'tested', verdict: 'pass', finding_ids: [] }],
+        },
+        findings: [null],
+      },
+      async (tempRoot) => {
+        const res = await verifyCommittedHandlerWiringEvidence(tempRoot);
+        assert.ok(res.errors.some((e) => e.includes('control[0] is malformed')), JSON.stringify(res.errors));
+        assert.ok(res.errors.some((e) => e.includes('missing valid structural_anchor.anchor_hash')), JSON.stringify(res.errors));
+        assert.ok(res.errors.some((e) => e.includes('finding[0] is malformed')), JSON.stringify(res.errors));
+      }
+    );
+  });
 });
