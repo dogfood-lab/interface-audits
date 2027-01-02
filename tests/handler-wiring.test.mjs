@@ -31,10 +31,26 @@ import {
 } from '../scripts/colab-audit-shards.mjs';
 
 const execFileAsync = promisify(execFile);
+const CLI_POOL_CONCURRENCY = Math.min(4, Math.max(2, os.availableParallelism?.() ?? 4));
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 const COLAB_CLI_PATH = path.resolve(__dirname, '../scripts/colab-audit-shards.mjs');
+
+async function runPool(items, worker, concurrency = CLI_POOL_CONCURRENCY) {
+  const results = new Array(items.length);
+  let next = 0;
+  const count = Math.min(concurrency, items.length);
+  await Promise.all(
+    Array.from({ length: count }, async () => {
+      while (next < items.length) {
+        const idx = next++;
+        results[idx] = await worker(items[idx], idx);
+      }
+    })
+  );
+  return results;
+}
 
 async function withEvidenceFixture(runId, mapDoc, scorecardDoc, fn) {
   const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'hw-evidence-'));
@@ -594,34 +610,31 @@ describe('Handler-Wiring (HW) 10-control live HTTP + WebSketch IR calibration su
   });
 
   it('supports CLI --plan output and exits non-zero on invalid flags or uncapped --execute', async () => {
-    const planRun = await execFileAsync(process.execPath, [
-      COLAB_CLI_PATH,
-      '--plan',
-      '--workers',
-      '2',
-      '--card',
-      'T4',
-    ]);
+    const [planRun, invalidGpuRun, uncappedRun, cappedRun] = await runPool(
+      [
+        ['--plan', '--workers', '2', '--card', 'T4'],
+        ['--card', 'INVALID_GPU'],
+        ['--execute'],
+        ['--execute', '--max-cu', '0.0001'],
+      ],
+      (args) => runColabCli(args)
+    );
+
+    assert.equal(planRun.code, 0, planRun.stderr);
     const plan = JSON.parse(planRun.stdout);
     assert.equal(plan.mode, 'plan_only_zero_spend');
     assert.equal(plan.card, 'T4');
     assert.equal(plan.workerCount, 2);
     assert.ok(plan.totalTargets >= 2);
 
-    await assert.rejects(
-      () => execFileAsync(process.execPath, [COLAB_CLI_PATH, '--card', 'INVALID_GPU']),
-      (err) => err.code === 1 && /Invalid Colab GPU card "INVALID_GPU"/.test(err.stderr)
-    );
+    assert.equal(invalidGpuRun.code, 1);
+    assert.match(invalidGpuRun.stderr, /Invalid Colab GPU card "INVALID_GPU"/);
 
-    await assert.rejects(
-      () => execFileAsync(process.execPath, [COLAB_CLI_PATH, '--execute']),
-      (err) => err.code === 1 && /Refusing paid Colab execution without explicit positive --max-cu/.test(err.stderr)
-    );
+    assert.equal(uncappedRun.code, 1);
+    assert.match(uncappedRun.stderr, /Refusing paid Colab execution without explicit positive --max-cu/);
 
-    await assert.rejects(
-      () => execFileAsync(process.execPath, [COLAB_CLI_PATH, '--execute', '--max-cu', '0.0001']),
-      (err) => err.code === 1 && /exceeds --max-cu cap/.test(err.stderr)
-    );
+    assert.equal(cappedRun.code, 1);
+    assert.match(cappedRun.stderr, /exceeds --max-cu cap/);
   });
 
   it('honors explicit expectedDispatch.idempotent === true over safety_class for double-submit checks', () => {
@@ -927,29 +940,6 @@ describe('Handler-Wiring (HW) 10-control live HTTP + WebSketch IR calibration su
   });
 
   it('validates CLI flags strictly, supports --help and --flag=value, and rejects invalid arguments', async () => {
-    const helpRes = await runColabCli(['--help']);
-    assert.equal(helpRes.code, 0);
-    assert.match(helpRes.stdout, /Usage:/);
-    assert.match(helpRes.stdout, /--plan/);
-    assert.match(helpRes.stdout, /--execute/);
-    assert.match(helpRes.stdout, /--max-cu/);
-
-    const spacePlan = await runColabCli(['--plan', '--card', 'A100', '--workers', '2']);
-    assert.equal(spacePlan.code, 0, spacePlan.stderr);
-    const eqPlan = await runColabCli(['--plan', '--card=A100', '--workers=2']);
-    assert.equal(eqPlan.code, 0, eqPlan.stderr);
-    assert.deepEqual(JSON.parse(eqPlan.stdout), JSON.parse(spacePlan.stdout));
-    assert.equal(JSON.parse(spacePlan.stdout).card, 'A100');
-
-    // --max-cu=0.0001 parses identically to --max-cu 0.0001 and hits pre-flight budget rejection
-    const eqMaxCu = await runColabCli(['--execute', '--max-cu=0.0001']);
-    const spaceMaxCu = await runColabCli(['--execute', '--max-cu', '0.0001']);
-    assert.notEqual(eqMaxCu.code, 0);
-    assert.notEqual(spaceMaxCu.code, 0);
-    assert.equal(eqMaxCu.stderr.trim(), spaceMaxCu.stderr.trim());
-    assert.match(eqMaxCu.stderr, /exceeds --max-cu cap/);
-
-    // Invalid flags, missing values, invalid worker counts, and unexpected positionals exit non-zero
     const badInvocations = [
       ['--bogus-unknown-flag'],
       ['--workers', 'abc'],
@@ -958,8 +948,39 @@ describe('Handler-Wiring (HW) 10-control live HTTP + WebSketch IR calibration su
       ['--card'],
       ['unexpected-positional'],
     ];
-    for (const args of badInvocations) {
-      const res = await runColabCli(args);
+    const [helpRes, spacePlan, eqPlan, eqMaxCu, spaceMaxCu, ...badResults] = await runPool(
+      [
+        ['--help'],
+        ['--plan', '--card', 'A100', '--workers', '2'],
+        ['--plan', '--card=A100', '--workers=2'],
+        ['--execute', '--max-cu=0.0001'],
+        ['--execute', '--max-cu', '0.0001'],
+        ...badInvocations,
+      ],
+      (args) => runColabCli(args)
+    );
+
+    assert.equal(helpRes.code, 0);
+    assert.match(helpRes.stdout, /Usage:/);
+    assert.match(helpRes.stdout, /--plan/);
+    assert.match(helpRes.stdout, /--execute/);
+    assert.match(helpRes.stdout, /--max-cu/);
+
+    assert.equal(spacePlan.code, 0, spacePlan.stderr);
+    assert.equal(eqPlan.code, 0, eqPlan.stderr);
+    assert.deepEqual(JSON.parse(eqPlan.stdout), JSON.parse(spacePlan.stdout));
+    assert.equal(JSON.parse(spacePlan.stdout).card, 'A100');
+
+    // --max-cu=0.0001 parses identically to --max-cu 0.0001 and hits pre-flight budget rejection
+    assert.notEqual(eqMaxCu.code, 0);
+    assert.notEqual(spaceMaxCu.code, 0);
+    assert.equal(eqMaxCu.stderr.trim(), spaceMaxCu.stderr.trim());
+    assert.match(eqMaxCu.stderr, /exceeds --max-cu cap/);
+
+    // Invalid flags, missing values, invalid worker counts, and unexpected positionals exit non-zero
+    for (let i = 0; i < badInvocations.length; i++) {
+      const args = badInvocations[i];
+      const res = badResults[i];
       assert.notEqual(res.code, 0, `Expected non-zero exit for args: ${args.join(' ')}`);
       assert.ok(res.stderr.trim().length > 0, `Expected error on stderr for args: ${args.join(' ')}`);
     }

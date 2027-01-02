@@ -44,8 +44,8 @@ jobs:
       - name: Property-based fuzz tests
         run: npm test
 
-      - name: Dependency audit (high/critical)
-        run: npm audit --audit-level=high
+      - name: Dependency audit (moderate+)
+        run: npm audit --audit-level=moderate
 
       - name: Shipcheck audit (hard gates A–D)
         run: npm run shipcheck

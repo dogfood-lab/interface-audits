@@ -1,14 +1,49 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { glob } from 'glob';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import fc from 'fast-check';
+
+const execFileAsync = promisify(execFile);
+const CLI_POOL_CONCURRENCY = Math.min(4, Math.max(2, os.availableParallelism?.() ?? 4));
+
+async function runNodeAsync(args, options = {}) {
+  try {
+    const { stdout, stderr } = await execFileAsync(process.execPath, args, {
+      encoding: 'utf8',
+      ...options,
+    });
+    return { status: 0, stdout, stderr };
+  } catch (err) {
+    return {
+      status: typeof err.code === 'number' ? err.code : 1,
+      stdout: err.stdout ?? '',
+      stderr: err.stderr ?? '',
+    };
+  }
+}
+
+async function runPool(items, worker, concurrency = CLI_POOL_CONCURRENCY) {
+  const results = new Array(items.length);
+  let next = 0;
+  const count = Math.min(concurrency, items.length);
+  await Promise.all(
+    Array.from({ length: count }, async () => {
+      while (next < items.length) {
+        const idx = next++;
+        results[idx] = await worker(items[idx], idx);
+      }
+    })
+  );
+  return results;
+}
 
 import {
   createValidators,
@@ -380,11 +415,11 @@ describe('Schema validator property-based fuzz tests', async () => {
       );
 
       const scriptUrl = pathToFileURL(path.join(REPO_ROOT, 'scripts/verify-schemas.mjs')).href;
-      const res = spawnSync(
-        process.execPath,
-        ['--input-type=module', '-e', `import { main } from ${JSON.stringify(scriptUrl)}; await main(${JSON.stringify(tmpDir)});`],
-        { encoding: 'utf8' }
-      );
+      const res = await runNodeAsync([
+        '--input-type=module',
+        '-e',
+        `import { main } from ${JSON.stringify(scriptUrl)}; await main(${JSON.stringify(tmpDir)});`,
+      ]);
       assert.equal(res.status, 1);
       assert.match(res.stderr, /No control-wiring-map\.json files found/);
     } finally {
@@ -607,11 +642,11 @@ describe('Markdown link validator property-based fuzz tests', () => {
       );
 
       const scriptUrl = pathToFileURL(path.join(REPO_ROOT, 'scripts/verify-links.mjs')).href;
-      const okRes = spawnSync(
-        process.execPath,
-        ['--input-type=module', '-e', `import { main } from ${JSON.stringify(scriptUrl)}; await main(${JSON.stringify(tmpDir)});`],
-        { encoding: 'utf8' }
-      );
+      const okRes = await runNodeAsync([
+        '--input-type=module',
+        '-e',
+        `import { main } from ${JSON.stringify(scriptUrl)}; await main(${JSON.stringify(tmpDir)});`,
+      ]);
       assert.equal(okRes.status, 0, okRes.stderr);
 
       // Broken badge, nested-bracket, angle-bracket, reference, and leading-slash links fail
@@ -626,11 +661,11 @@ describe('Markdown link validator property-based fuzz tests', () => {
         ].join('\n'),
         'utf8'
       );
-      const failRes = spawnSync(
-        process.execPath,
-        ['--input-type=module', '-e', `import { main } from ${JSON.stringify(scriptUrl)}; await main(${JSON.stringify(tmpDir)});`],
-        { encoding: 'utf8' }
-      );
+      const failRes = await runNodeAsync([
+        '--input-type=module',
+        '-e',
+        `import { main } from ${JSON.stringify(scriptUrl)}; await main(${JSON.stringify(tmpDir)});`,
+      ]);
       assert.equal(failRes.status, 1);
       assert.match(failRes.stderr, /missing-badge-target\.md/);
       assert.match(failRes.stderr, /missing-nested\.md/);
@@ -656,36 +691,40 @@ describe('CLI entrypoint symlink and strict flag handling', () => {
     const symlinkRepo = path.join(tmpDir, 'repo-link');
     try {
       await symlink(REPO_ROOT, symlinkRepo, process.platform === 'win32' ? 'junction' : 'dir');
-      for (const { rel, extraArgs } of scripts) {
+      const results = await runPool(scripts, async ({ rel, extraArgs }) => {
         const scriptPath = path.join(symlinkRepo, rel);
-        const stdout = execFileSync(process.execPath, [scriptPath, ...extraArgs], {
-          cwd: symlinkRepo,
-          encoding: 'utf8',
-        });
-        assert.ok(stdout.trim().length > 0, `${rel} produced empty stdout via symlink`);
+        const res = await runNodeAsync([scriptPath, ...extraArgs], { cwd: symlinkRepo });
+        return { rel, res };
+      });
+      for (const { rel, res } of results) {
+        assert.equal(res.status, 0, `${rel} failed via symlink: ${res.stderr}`);
+        assert.ok(res.stdout.trim().length > 0, `${rel} produced empty stdout via symlink`);
       }
     } finally {
       await rm(tmpDir, { recursive: true, force: true });
     }
   });
 
-  it('prints usage on --help (exit 0) and rejects unknown flags (exit 2) for all four scripts', () => {
-    for (const { rel } of scripts) {
+  it('prints usage on --help (exit 0) and rejects unknown flags (exit 2) for all four scripts', async () => {
+    const cases = scripts.flatMap(({ rel }) => {
       const scriptPath = path.join(REPO_ROOT, rel);
-
-      const helpRes = spawnSync(process.execPath, [scriptPath, '--help'], {
-        cwd: REPO_ROOT,
-        encoding: 'utf8',
-      });
-      assert.equal(helpRes.status, 0, `${rel} --help failed: ${helpRes.stderr}`);
-      assert.match(helpRes.stdout, /Usage:/, `${rel} --help missing Usage`);
-
-      const bogusRes = spawnSync(process.execPath, [scriptPath, '--bogus-unknown-flag'], {
-        cwd: REPO_ROOT,
-        encoding: 'utf8',
-      });
-      assert.equal(bogusRes.status, 2, `${rel} --bogus-unknown-flag exited ${bogusRes.status}`);
-      assert.ok(bogusRes.stderr.trim().length > 0, `${rel} --bogus-unknown-flag had empty stderr`);
+      return [
+        { rel, kind: 'help', args: [scriptPath, '--help'] },
+        { rel, kind: 'bogus', args: [scriptPath, '--bogus-unknown-flag'] },
+      ];
+    });
+    const results = await runPool(cases, async (entry) => ({
+      ...entry,
+      res: await runNodeAsync(entry.args, { cwd: REPO_ROOT }),
+    }));
+    for (const { rel, kind, res } of results) {
+      if (kind === 'help') {
+        assert.equal(res.status, 0, `${rel} --help failed: ${res.stderr}`);
+        assert.match(res.stdout, /Usage:/, `${rel} --help missing Usage`);
+      } else {
+        assert.equal(res.status, 2, `${rel} --bogus-unknown-flag exited ${res.status}`);
+        assert.ok(res.stderr.trim().length > 0, `${rel} --bogus-unknown-flag had empty stderr`);
+      }
     }
   });
 });
