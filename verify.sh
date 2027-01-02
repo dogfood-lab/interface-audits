@@ -35,8 +35,8 @@ node scripts/verify-links.mjs
 step "3/5 — Property-based fuzz & calibration tests"
 npm test
 
-step "4/5 — Dependency audit (high/critical)"
-npm audit --audit-level=high
+step "4/5 — Dependency audit (moderate+)"
+npm audit --audit-level=moderate
 
 step "5/5 — Shipcheck audit (hard gates A–D)"
 npm run shipcheck
